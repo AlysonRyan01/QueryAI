@@ -50,6 +50,10 @@ public sealed class DatabaseConnection : Entity
 
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
+    public DateTimeOffset? StructureReadAtUtc { get; private set; }
+
+    public bool StructureOutdated { get; private set; }
+
     public ConnectionAccess Access => new(Kind, Host, Port, DatabaseName, Username, UseEncryption);
 
     public static DatabaseConnection Create(
@@ -71,8 +75,23 @@ public sealed class DatabaseConnection : Entity
         && host[0] != '-'
         && host.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' or ':');
 
-    public void Update(string name, string? description, ConnectionAccess access, DateTimeOffset now) =>
+    public void Update(string name, string? description, ConnectionAccess access, DateTimeOffset now)
+    {
+        var previous = Access;
         Apply(name, description, access, now);
+
+        var destinationChanged = previous with { UseEncryption = Access.UseEncryption } != Access;
+        if (destinationChanged && StructureReadAtUtc is not null)
+        {
+            StructureOutdated = true;
+        }
+    }
+
+    public void MarkStructureRead(DateTimeOffset now)
+    {
+        StructureReadAtUtc = now;
+        StructureOutdated = false;
+    }
 
     public void SetPassword(byte[] ciphertext)
     {

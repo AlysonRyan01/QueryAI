@@ -13,4 +13,5 @@ public enum SecurityEventType
     ConnectionCreated,
     ConnectionUpdated,
     ConnectionRemoved,
+    ConnectionScopeChanged,
 }

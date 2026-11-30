@@ -64,6 +64,24 @@ function ConnectionItem({ connection, onRemove, onGone }) {
           >
             Testar
           </Button>
+          {connection.kind === 'PostgreSql' && (
+            <Link
+              to={`/conexoes/${connection.id}/consulta`}
+              aria-label={`Consultar ${connection.name}`}
+              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.linkButton}`}
+            >
+              Consultar
+            </Link>
+          )}
+          {connection.kind === 'PostgreSql' && (
+            <Link
+              to={`/conexoes/${connection.id}/estrutura`}
+              aria-label={`Estrutura de ${connection.name}`}
+              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.linkButton}`}
+            >
+              Estrutura
+            </Link>
+          )}
           <Link
             to={`/conexoes/${connection.id}/editar`}
             aria-label={`Editar ${connection.name}`}

@@ -8,8 +8,10 @@ import HistoryPage from '../pages/History/HistoryPage.jsx';
 import HomePage from '../pages/Home/HomePage.jsx';
 import LoginPage from '../pages/Login/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFound/NotFoundPage.jsx';
+import QueryPage from '../pages/Query/QueryPage.jsx';
 import SettingsPage from '../pages/Settings/SettingsPage.jsx';
 import SetupPage from '../pages/Setup/SetupPage.jsx';
+import StructurePage from '../pages/Structure/StructurePage.jsx';
 import { AuthStatusGate, RequireAuth, SETUP_PATH } from './guards.jsx';
 
 export const routes = [
@@ -33,6 +35,8 @@ export const routes = [
               { path: '/conexoes', element: <ConnectionsPage /> },
               { path: '/conexoes/nova', element: <ConnectionFormPage /> },
               { path: '/conexoes/:id/editar', element: <ConnectionFormPage /> },
+              { path: '/conexoes/:id/estrutura', element: <StructurePage /> },
+              { path: '/conexoes/:id/consulta', element: <QueryPage /> },
               { path: '/chat', element: <ChatPage /> },
               { path: '/historico', element: <HistoryPage /> },
               { path: '/configuracoes', element: <SettingsPage /> },

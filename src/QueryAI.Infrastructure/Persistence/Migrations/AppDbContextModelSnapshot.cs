@@ -152,6 +152,15 @@ namespace QueryAI.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("port");
 
+                    b.Property<bool>("StructureOutdated")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("structure_outdated");
+
+                    b.Property<DateTimeOffset?>("StructureReadAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("structure_read_at_utc");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
@@ -174,6 +183,156 @@ namespace QueryAI.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_database_connections_normalized_name");
 
                     b.ToTable("database_connections", (string)null);
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Querying.Entities.QueryRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<string>("ConnectionName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("connection_name");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("ExecutedStatement")
+                        .HasColumnType("text")
+                        .HasColumnName("executed_statement");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<string>("RejectionCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rejection_code");
+
+                    b.Property<int?>("RowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_count");
+
+                    b.Property<string>("Statement")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("statement");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<bool>("Truncated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("truncated");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_query_records");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("ix_query_records_created_at_utc");
+
+                    b.ToTable("query_records", (string)null);
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Structures.Entities.DatabaseColumn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DataType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("data_type");
+
+                    b.Property<bool>("IsExcluded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_excluded");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("object_id");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.HasKey("Id")
+                        .HasName("pk_database_columns");
+
+                    b.HasIndex("ObjectId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_database_columns_object_id_name");
+
+                    b.ToTable("database_columns", (string)null);
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Structures.Entities.DatabaseObject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<bool>("IsExcluded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_excluded");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("SchemaName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("schema_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_database_objects");
+
+                    b.HasIndex("ConnectionId", "SchemaName", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_database_objects_connection_id_schema_name_name");
+
+                    b.ToTable("database_objects", (string)null);
                 });
 
             modelBuilder.Entity("QueryAI.Domain.Users.Entities.User", b =>
@@ -258,6 +417,31 @@ namespace QueryAI.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TargetUserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_security_audit_events_users_target_user_id");
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Structures.Entities.DatabaseColumn", b =>
+                {
+                    b.HasOne("QueryAI.Domain.Structures.Entities.DatabaseObject", null)
+                        .WithMany("Columns")
+                        .HasForeignKey("ObjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_database_columns_database_objects_object_id");
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Structures.Entities.DatabaseObject", b =>
+                {
+                    b.HasOne("QueryAI.Domain.Connections.Entities.DatabaseConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_database_objects_database_connections_connection_id");
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Structures.Entities.DatabaseObject", b =>
+                {
+                    b.Navigation("Columns");
                 });
 #pragma warning restore 612, 618
         }

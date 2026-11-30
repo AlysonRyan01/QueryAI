@@ -21,7 +21,8 @@ internal sealed partial class PostgreSqlDatabaseProvider(ILogger<PostgreSqlDatab
 
         try
         {
-            await using var dataSource = BuildDataSource(access, password);
+            await using var dataSource = PostgreSqlDataSourceFactory.Create(
+                access, password, ConnectTimeoutInSeconds, "queryai-connection-test");
             await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
             return ConnectionTestStatus.Succeeded;
         }
@@ -35,29 +36,6 @@ internal sealed partial class PostgreSqlDatabaseProvider(ILogger<PostgreSqlDatab
             return Classify(ex);
         }
     }
-
-    private static NpgsqlDataSource BuildDataSource(ConnectionAccess access, string password)
-    {
-        var builder = new NpgsqlDataSourceBuilder(BuildConnectionString(access, password));
-        builder.ConfigureTypeLoading(options => options.EnableTypeLoading(false));
-        return builder.Build();
-    }
-
-    private static string BuildConnectionString(ConnectionAccess access, string password) =>
-        new NpgsqlConnectionStringBuilder
-        {
-            Host = access.Host,
-            Port = access.Port,
-            Database = access.Database,
-            Username = access.Username,
-            Password = password,
-            SslMode = access.UseEncryption ? SslMode.Require : SslMode.Disable,
-            GssEncryptionMode = GssEncryptionMode.Disable,
-            Pooling = false,
-            Timeout = ConnectTimeoutInSeconds,
-            IncludeErrorDetail = false,
-            ApplicationName = "queryai-connection-test",
-        }.ConnectionString;
 
     private static ConnectionTestStatus Classify(Exception exception) => exception switch
     {

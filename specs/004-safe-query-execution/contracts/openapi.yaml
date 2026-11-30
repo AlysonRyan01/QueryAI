@@ -1,0 +1,88 @@
+openapi: 3.1.0
+info:
+  title: QueryAI API — Consultas
+  version: 0.4.0
+  description: |
+    Contrato da feature 004-safe-query-execution. Autenticação, header `X-Requested-With` e formato
+    de erro seguem o contrato da feature 001-project-foundation.
+    Cancelar a requisição interrompe a consulta no banco.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+tags:
+  - name: Consultas
+paths:
+  /api/connections/{id}/queries:
+    post:
+      tags: [Consultas]
+      summary: Valida e executa uma consulta de leitura
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Requested-With, in: header, required: true, schema: { type: string, const: QueryAI } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statement]
+              properties:
+                statement: { type: string, minLength: 1, maxLength: 20000 }
+      responses:
+        '200':
+          description: Tentativa concluída, aceita ou recusada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: queryai.session }
+  responses:
+    Problem:
+      description: "Erro (RFC 9457). Códigos: validation_failed, connection_not_found, querying_not_supported, unauthorized"
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [title, status, code, traceId]
+            properties:
+              title: { type: string }
+              status: { type: integer }
+              code: { type: string }
+              traceId: { type: string }
+  schemas:
+    ExecutionResult:
+      type: object
+      required: [recordId, status, columns, rows, truncated, durationMs]
+      properties:
+        recordId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [Succeeded, Rejected, Failed, TimedOut, CredentialsRejected, Unreachable, CredentialsUnreadable]
+        rejection:
+          oneOf:
+            - { $ref: '#/components/schemas/Rejection' }
+            - { type: 'null' }
+        message: { type: [string, 'null'] }
+        columns: { type: array, items: { type: string } }
+        rows:
+          type: array
+          maxItems: 1000
+          items: { type: array, items: { type: [string, 'null'] } }
+        truncated: { type: boolean }
+        durationMs: { type: integer }
+        executedStatement: { type: [string, 'null'] }
+    Rejection:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_syntax, multiple_statements, not_read_only, unsupported_construct, function_not_allowed, schema_required, item_not_in_structure, item_blocked, structure_never_read, structure_outdated, structure_changed, user_can_write, internal_table]
+        message: { type: string }
+        item: { type: [string, 'null'] }

@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using QueryAI.Domain.Auditing.Entities;
 using QueryAI.Domain.Connections.Entities;
+using QueryAI.Domain.Querying.Entities;
+using QueryAI.Domain.Structures.Entities;
 using QueryAI.Domain.Users.Entities;
 
 namespace QueryAI.Infrastructure.Persistence.Contexts;
@@ -13,6 +15,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<SecurityAuditEvent> SecurityAuditEvents => Set<SecurityAuditEvent>();
 
     public DbSet<DatabaseConnection> DatabaseConnections => Set<DatabaseConnection>();
+
+    public DbSet<DatabaseObject> DatabaseObjects => Set<DatabaseObject>();
+
+    public DbSet<QueryRecord> QueryRecords => Set<QueryRecord>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

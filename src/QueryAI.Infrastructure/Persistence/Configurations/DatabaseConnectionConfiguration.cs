@@ -23,6 +23,8 @@ internal sealed class DatabaseConnectionConfiguration : IEntityTypeConfiguration
         builder.Property(c => c.Username).HasMaxLength(DatabaseConnection.UsernameMaxLength).IsRequired();
         builder.Property(c => c.PasswordCiphertext).IsRequired();
 
+        builder.Property(c => c.StructureOutdated).HasDefaultValue(false).ValueGeneratedNever();
+
         builder.Ignore(c => c.Access);
     }
 }

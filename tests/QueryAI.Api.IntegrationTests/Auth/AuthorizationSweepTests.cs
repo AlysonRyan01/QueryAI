@@ -43,7 +43,7 @@ public sealed class AuthorizationSweepTests(PostgresFixture postgres) : Integrat
             .Where(e => e.Contains("/api/connections", StringComparison.Ordinal))
             .ToList();
 
-        connectionEndpoints.Count.ShouldBe(7);
+        connectionEndpoints.Count.ShouldBe(12);
         connectionEndpoints.ShouldAllBe(e => !PublicEndpoints.Contains(e));
     }
 

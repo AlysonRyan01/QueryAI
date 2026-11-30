@@ -10,6 +10,8 @@ public interface IDatabaseConnectionRepository
 
     Task<bool> NameExistsAsync(string normalizedName, Guid? exceptId, CancellationToken cancellationToken);
 
+    Task<bool> ReloadAsync(DatabaseConnection connection, CancellationToken cancellationToken);
+
     void Add(DatabaseConnection connection);
 
     void Remove(DatabaseConnection connection);

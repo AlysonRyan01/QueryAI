@@ -54,6 +54,8 @@ try
     app.MapAuthEndpoints();
     app.MapSetupEndpoints();
     app.MapConnectionEndpoints();
+    app.MapStructureEndpoints();
+    app.MapQueryEndpoints();
     app.MapQueryAIApiDocs();
 
     await app.RunAsync();

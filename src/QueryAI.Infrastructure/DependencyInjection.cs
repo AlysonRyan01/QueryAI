@@ -30,9 +30,14 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IDatabaseConnectionRepository, DatabaseConnectionRepository>();
+        services.AddScoped<IDatabaseStructureRepository, DatabaseStructureRepository>();
+        services.AddScoped<IQueryRecordRepository, QueryRecordRepository>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.AddSingleton<IDatabaseProvider, PostgreSqlDatabaseProvider>();
         services.AddSingleton<IDatabaseProvider, SqlServerDatabaseProvider>();
+        services.AddSingleton<ISchemaReader, PostgreSqlSchemaReader>();
+        services.AddSingleton<ISqlValidator, PostgreSqlSqlValidator>();
+        services.AddSingleton<ISqlExecutor, PostgreSqlSqlExecutor>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
         services.AddScoped<ISecurityAuditWriter, SecurityAuditWriter>();

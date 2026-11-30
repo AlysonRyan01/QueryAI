@@ -17,6 +17,13 @@ internal sealed class DatabaseConnectionRepository(AppDbContext db) : IDatabaseC
         db.DatabaseConnections.AnyAsync(
             c => c.NormalizedName == normalizedName && (exceptId == null || c.Id != exceptId), cancellationToken);
 
+    public async Task<bool> ReloadAsync(DatabaseConnection connection, CancellationToken cancellationToken)
+    {
+        var entry = db.Entry(connection);
+        await entry.ReloadAsync(cancellationToken);
+        return entry.State != EntityState.Detached;
+    }
+
     public void Add(DatabaseConnection connection) => db.DatabaseConnections.Add(connection);
 
     public void Remove(DatabaseConnection connection) => db.DatabaseConnections.Remove(connection);

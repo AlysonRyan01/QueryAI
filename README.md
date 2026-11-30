@@ -5,9 +5,10 @@ gera um SQL seguro (somente leitura), executa no banco conectado e apresenta os 
 tabela, gráfico e explicação.
 
 > **Status**: fundação concluída (instalação, conta única com primeiro acesso pela interface,
-> autenticação, layout) e conexões com bancos PostgreSQL e SQL Server (cadastro, teste, edição e
-> remoção). Leitura da estrutura dos bancos, agente de IA e chat chegam nas próximas etapas. Veja
-> `specs/`.
+> autenticação, layout), conexões com bancos PostgreSQL e SQL Server (cadastro, teste, edição e
+> remoção) e, no PostgreSQL, leitura da estrutura, definição das tabelas e colunas consultáveis e
+> execução segura de consultas somente leitura. Agente de IA e chat chegam nas próximas etapas.
+> Veja `specs/`.
 
 ## Arquitetura
 

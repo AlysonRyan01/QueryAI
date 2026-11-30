@@ -113,6 +113,103 @@ remover. Antes de cadastrar:
 
 A senha é guardada criptografada, nunca volta a ser exibida e precisa ser informada em toda edição.
 
+### Estrutura e escopo de consulta (PostgreSQL)
+
+Nas conexões PostgreSQL, o botão **Estrutura** mostra os schemas, tabelas, visões e colunas que o
+usuário da conexão pode ler.
+
+- O QueryAI consulta **apenas o catálogo** do banco, em transação somente leitura e com limite de
+  60 segundos. Nenhum dado das tabelas é lido.
+- O banco é lido na primeira abertura e quando você clica em **Atualizar**. Entre uma leitura e
+  outra a tela mostra a cópia guardada na instância.
+- Marque **Bloquear** nas tabelas, visões ou colunas que não poderão ser consultadas. Tudo o que não
+  estiver bloqueado é consultável, inclusive o que surgir depois.
+- **Renomear no banco um item bloqueado o libera**: ele passa a ser um item novo. Confira o resumo
+  mostrado após cada atualização, que lista os bloqueios descartados.
+- **Bloquear uma tabela não bloqueia as visões que a usam.** Uma visão que expõe uma coluna
+  bloqueada continua consultável: bloqueie a visão também.
+- Bloquear não altera nada no banco externo. Para restringir o acesso no próprio banco, use as
+  permissões do usuário da conexão.
+- Alterar endereço, porta, banco ou usuário de uma conexão marca a estrutura como desatualizada até
+  a próxima atualização.
+
+SQL Server permite cadastrar e testar conexões, sem leitura de estrutura nesta versão.
+
+### Consultas (PostgreSQL)
+
+O botão **Consultar** abre uma tela para escrever um comando SQL de leitura e ver o resultado.
+
+**Crie um usuário somente leitura.** A execução é recusada quando o usuário da conexão é
+superusuário, pode criar bancos, papéis, schemas ou objetos, ou pode inserir, alterar, apagar ou
+esvaziar alguma tabela ou visão. Exemplo, para o schema `loja`:
+
+```sql
+CREATE ROLE queryai_leitura LOGIN PASSWORD 'troque-esta-senha';
+GRANT CONNECT ON DATABASE loja TO queryai_leitura;
+GRANT USAGE ON SCHEMA loja TO queryai_leitura;
+GRANT SELECT ON ALL TABLES IN SCHEMA loja TO queryai_leitura;
+```
+
+Até o PostgreSQL 14, todo usuário pode criar objetos no schema `public`. Nesse caso, rode também
+`REVOKE CREATE ON SCHEMA public FROM PUBLIC;`.
+
+**Limites**
+
+| Item | Limite |
+|---|---|
+| Tempo de execução no banco | 30 segundos |
+| Linhas mostradas | 1.000 |
+| Tamanho do resultado | 5 MB |
+| Caracteres por célula | 10.000 |
+| Tamanho do comando | 20.000 caracteres |
+
+Resultados maiores são cortados, com aviso. O botão **Cancelar**, ou sair da tela, interrompe a
+consulta no banco.
+
+**O que é aceito**
+
+Um único `SELECT`, incluindo `WITH`, `UNION`, `INTERSECT`, `EXCEPT`, `VALUES`, subconsultas,
+junções, agrupamentos e janelas, com funções comuns de agregação, texto, números, datas e JSON.
+
+**O que é recusado**
+
+- Qualquer comando que altere dados ou estrutura, mais de um comando, `SELECT ... INTO` e
+  `FOR UPDATE`/`FOR SHARE`.
+- Tabela sem o schema (escreva `loja.clientes`) e referência `schema.tabela.coluna` (use um
+  apelido).
+- Funções fora da lista permitida, funções no `FROM`, parâmetros como `$1`, `TABLESAMPLE`,
+  `current_user` e semelhantes.
+- Tipos como `regclass`, tipos e operadores de outros schemas e lista de apelidos de colunas em
+  tabela (`t AS x(a, b)`).
+- Tabelas e colunas bloqueadas, itens fora da estrutura, como os catálogos e as partições, e o
+  mesmo apelido para tabelas diferentes.
+- Em uma tabela com coluna bloqueada: `*`, `apelido.*`, linha inteira, `NATURAL JOIN` e `USING` com
+  a coluna bloqueada. Liste as colunas desejadas. A regra é conservadora e pode pedir que você
+  qualifique um nome com o apelido da tabela.
+- As tabelas internas do próprio QueryAI.
+
+**Limitações**
+
+- **Visões liberadas podem expor itens bloqueados** e executam o que estiver definido nelas, com as
+  permissões do dono. A tela avisa quando há bloqueios e visões liberadas: bloqueie também as visões
+  que não devem ser consultadas.
+- Em tabelas com herança (`INHERITS`), consultar a tabela mãe inclui as linhas das filhas, mesmo que
+  a filha ou uma coluna dela esteja bloqueada: bloqueie também na tabela mãe.
+- Agrupar pela chave primária não libera as demais colunas da tabela: inclua no `GROUP BY` todas as
+  colunas selecionadas que não estão em uma agregação.
+- Colunas de sistema (`ctid`, `xmin`) não estão disponíveis.
+- Visões e políticas que chamam funções que dependem do `search_path` podem falhar, porque a sessão
+  usa apenas `pg_catalog`.
+- Se a estrutura de uma tabela usada mudou no banco, a consulta é recusada até você clicar em
+  **Atualizar** na tela de estrutura.
+
+**Registro**
+
+Cada tentativa fica gravada em `query_records` no banco interno, com o texto do comando, a situação,
+a duração e a quantidade de linhas. Os resultados e as mensagens de erro do banco não são gravados.
+O texto do comando também aparece nos logs da API: **não escreva senhas nem dados pessoais dentro do
+SQL**.
+
 **Riscos aceitos nesta versão**
 
 - A opção **Conexão criptografada** criptografa o tráfego, mas **não verifica o certificado** do
@@ -123,7 +220,7 @@ A senha é guardada criptografada, nunca volta a ser exibida e precisa ser infor
 
 ## 7. Onde ficam os dados e como fazer backup
 
-Todos os dados da instância (conta, auditoria e conexões) ficam no banco interno, no volume Docker **`queryai_queryai-db-data`**. O backup é
+Todos os dados da instância (conta, auditoria, conexões, estrutura e registro de consultas) ficam no banco interno, no volume Docker **`queryai_queryai-db-data`**. O backup é
 responsabilidade do operador.
 
 **Backup** (recomendado: diário, guardado fora do servidor):
@@ -168,7 +265,10 @@ docker compose logs -f api     # logs estruturados em JSON (um evento por linha)
 - Eventos de segurança (criação e redefinição da conta, logins, bloqueios, troca de senha, criação,
   edição e remoção de conexões) aparecem nos logs como
   `Security event ...` e ficam gravados na tabela `security_audit_events`.
-- Senhas, hashes e segredos nunca são registrados.
+- Cada consulta gera um log `Statement finished ...` com a situação e o texto do comando, sem os
+  resultados. As verificações feitas no catálogo do banco externo aparecem como
+  `Catalog check finished ...`.
+- Senhas, hashes e segredos da instância nunca são registrados.
 
 | Sintoma | Causa provável |
 |---|---|

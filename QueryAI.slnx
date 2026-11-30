@@ -10,5 +10,6 @@
     <Project Path="tests/QueryAI.Application.Tests/QueryAI.Application.Tests.csproj" />
     <Project Path="tests/QueryAI.ArchitectureTests/QueryAI.ArchitectureTests.csproj" />
     <Project Path="tests/QueryAI.Domain.Tests/QueryAI.Domain.Tests.csproj" />
+    <Project Path="tests/QueryAI.Infrastructure.Tests/QueryAI.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

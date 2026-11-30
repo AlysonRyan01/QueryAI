@@ -15,11 +15,11 @@
   coluna legível:
 
 ```sql
-SELECT n.nspname::text AS schema_name,
-       c.relname::text AS object_name,
-       c.relkind IN ('v', 'm') AS is_view,
-       a.attname::text AS column_name,
-       format_type(a.atttypid, a.atttypmod) AS data_type,
+SELECT n.nspname::text AS schemaname,
+       c.relname::text AS objectname,
+       c.relkind IN ('v', 'm') AS isview,
+       a.attname::text AS columnname,
+       pg_catalog.format_type(a.atttypid, a.atttypmod) AS datatype,
        a.attnum::int AS ordinal
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace

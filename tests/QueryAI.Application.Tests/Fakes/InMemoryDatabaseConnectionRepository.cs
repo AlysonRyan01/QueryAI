@@ -17,6 +17,9 @@ internal sealed class InMemoryDatabaseConnectionRepository : IDatabaseConnection
     public Task<bool> NameExistsAsync(string normalizedName, Guid? exceptId, CancellationToken cancellationToken) =>
         Task.FromResult(Connections.Any(c => c.NormalizedName == normalizedName && c.Id != exceptId));
 
+    public Task<bool> ReloadAsync(DatabaseConnection connection, CancellationToken cancellationToken) =>
+        Task.FromResult(Connections.Contains(connection));
+
     public void Add(DatabaseConnection connection) => Connections.Add(connection);
 
     public void Remove(DatabaseConnection connection) => Connections.Remove(connection);
