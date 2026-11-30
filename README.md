@@ -6,9 +6,9 @@ tabela, gráfico e explicação.
 
 > **Status**: fundação concluída (instalação, conta única com primeiro acesso pela interface,
 > autenticação, layout), conexões com bancos PostgreSQL e SQL Server (cadastro, teste, edição e
-> remoção) e, no PostgreSQL, leitura da estrutura, definição das tabelas e colunas consultáveis e
-> execução segura de consultas somente leitura. Agente de IA e chat chegam nas próximas etapas.
-> Veja `specs/`.
+> remoção) e, no PostgreSQL, leitura da estrutura, definição das tabelas e colunas consultáveis,
+> execução segura de consultas somente leitura e perguntas em português respondidas com SQL gerado
+> por IA (via OpenRouter). Conversa, gráficos e histórico chegam nas próximas etapas. Veja `specs/`.
 
 ## Arquitetura
 

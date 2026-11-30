@@ -43,8 +43,20 @@ public sealed class AuthorizationSweepTests(PostgresFixture postgres) : Integrat
             .Where(e => e.Contains("/api/connections", StringComparison.Ordinal))
             .ToList();
 
-        connectionEndpoints.Count.ShouldBe(12);
+        connectionEndpoints.Count.ShouldBe(13);
         connectionEndpoints.ShouldAllBe(e => !PublicEndpoints.Contains(e));
+    }
+
+    [Fact]
+    public void The_sweep_covers_every_AI_endpoint()
+    {
+        var aiEndpoints = EndpointEnumerator.List(Factory.Services)
+            .Select(e => $"{e.Method} {e.Template}")
+            .Where(e => e.Contains("/api/ai", StringComparison.Ordinal))
+            .ToList();
+
+        aiEndpoints.Count.ShouldBe(6);
+        aiEndpoints.ShouldAllBe(e => !PublicEndpoints.Contains(e));
     }
 
     [Fact]

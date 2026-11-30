@@ -1,0 +1,199 @@
+openapi: 3.1.0
+info:
+  title: QueryAI - Pergunta em linguagem natural
+  version: 0.5.0
+security:
+  - cookie: []
+paths:
+  /api/ai:
+    get:
+      operationId: GetAiSettings
+      responses:
+        "200":
+          description: Situação, lista de modelos e limites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiSettings" }
+        "401": { description: Sem sessão }
+  /api/ai/catalog:
+    get:
+      operationId: SearchAiCatalog
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        "200":
+          description: Até 50 modelos compatíveis
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/CatalogModel" } }
+        "401": { description: Sem sessão }
+        "409": { description: "ai_not_configured" }
+        "502": { description: "ai_catalog_unavailable" }
+  /api/ai/models:
+    post:
+      operationId: AddAiModel
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [modelId]
+              properties:
+                modelId: { type: string, maxLength: 200 }
+      responses:
+        "201":
+          description: Adicionado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiModel" }
+        "400": { description: Dados inválidos }
+        "401": { description: Sem sessão }
+        "409": { description: "ai_not_configured, model_already_listed ou model_limit_reached" }
+        "422": { description: "model_not_found ou model_not_compatible" }
+        "502": { description: "ai_catalog_unavailable" }
+  /api/ai/models/{id}:
+    delete:
+      operationId: RemoveAiModel
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Csrf" }
+      responses:
+        "204": { description: Removido }
+        "401": { description: Sem sessão }
+        "404": { description: "model_entry_not_found" }
+  /api/ai/models/{id}/default:
+    put:
+      operationId: SetDefaultAiModel
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Csrf" }
+      responses:
+        "204": { description: Padrão definido }
+        "401": { description: Sem sessão }
+        "404": { description: "model_entry_not_found" }
+  /api/ai/usage:
+    get:
+      operationId: GetAiUsage
+      responses:
+        "200":
+          description: Totais do dia e do mês, em UTC
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [today, month]
+                properties:
+                  today: { $ref: "#/components/schemas/UsageTotals" }
+                  month: { $ref: "#/components/schemas/UsageTotals" }
+        "401": { description: Sem sessão }
+  /api/connections/{id}/questions:
+    post:
+      operationId: AskQuestion
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Csrf" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 2000 }
+                modelId: { type: [string, "null"], format: uuid }
+      responses:
+        "200":
+          description: Pergunta processada, com ou sem SQL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionResult" }
+        "400": { description: Dados inválidos }
+        "401": { description: Sem sessão }
+        "404": { description: "connection_not_found" }
+        "409": { description: "querying_not_supported" }
+  /api/connections/{id}/queries:
+    post:
+      operationId: ExecuteStatement
+      description: Contrato da feature 004, com o campo opcional questionId.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Csrf" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statement]
+              properties:
+                statement: { type: string, minLength: 1, maxLength: 20000 }
+                questionId: { type: [string, "null"], format: uuid }
+      responses:
+        "200": { description: Como na feature 004 }
+components:
+  securitySchemes:
+    cookie: { type: apiKey, in: cookie, name: queryai.session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Csrf: { name: X-Requested-With, in: header, required: true, schema: { type: string, const: QueryAI } }
+  schemas:
+    AiSettings:
+      type: object
+      required: [configured, dataCollectionAllowed, models, limits]
+      properties:
+        configured: { type: boolean }
+        dataCollectionAllowed: { type: boolean }
+        models: { type: array, items: { $ref: "#/components/schemas/AiModel" } }
+        limits:
+          type: object
+          required: [perMinute, perDay]
+          properties:
+            perMinute: { type: integer }
+            perDay: { type: integer }
+    AiModel:
+      type: object
+      required: [id, modelId, name, isDefault, structuredOutput]
+      properties:
+        structuredOutput: { type: boolean }
+        id: { type: string, format: uuid }
+        modelId: { type: string }
+        name: { type: string }
+        isDefault: { type: boolean }
+    CatalogModel:
+      type: object
+      required: [modelId, name, structuredOutput]
+      properties:
+        structuredOutput: { type: boolean }
+        modelId: { type: string }
+        name: { type: string }
+        inputPricePerMillion: { type: [number, "null"] }
+        outputPricePerMillion: { type: [number, "null"] }
+    UsageTotals:
+      type: object
+      required: [questions, inputTokens, outputTokens, cost]
+      properties:
+        questions: { type: integer }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        cost: { type: number }
+    QuestionResult:
+      type: object
+      required: [recordId, status, inputTokens, outputTokens, cost, durationMs]
+      properties:
+        recordId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [Answered, Unanswerable, Refused, LimitReached, ProviderFailed, InvalidResponse, TimedOut]
+        code: { type: [string, "null"] }
+        message: { type: [string, "null"] }
+        sql: { type: [string, "null"] }
+        explanation: { type: [string, "null"] }
+        model: { type: [string, "null"] }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        cost: { type: number }
+        durationMs: { type: integer }
+        retryAtUtc: { type: [string, "null"], format: date-time }

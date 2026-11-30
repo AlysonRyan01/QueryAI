@@ -15,6 +15,7 @@ using QueryAI.Domain.Querying.Entities;
 using QueryAI.Domain.Querying.Enums;
 using QueryAI.Domain.Querying.Errors;
 using QueryAI.Domain.Querying.Models;
+using QueryAI.Domain.Questions.Enums;
 
 namespace QueryAI.Application.Querying.Services;
 
@@ -22,6 +23,7 @@ public sealed partial class QueryService(
     IDatabaseConnectionRepository connections,
     IDatabaseStructureRepository structures,
     IQueryRecordRepository records,
+    IQuestionRecordRepository questions,
     IEnumerable<ISqlValidator> validators,
     IEnumerable<ISqlExecutor> executors,
     ICredentialProtector protector,
@@ -60,6 +62,7 @@ public sealed partial class QueryService(
 
         var statement = request.Statement!;
         var stopwatch = Stopwatch.StartNew();
+        var questionId = await LinkedQuestionAsync(connection.Id, request, cancellationToken);
         var validation = await ValidateAsync(connection, validator, statement, cancellationToken);
         var record = QueryRecord.Start(
             connection.Id,
@@ -67,7 +70,8 @@ public sealed partial class QueryService(
             currentUser.UserId,
             statement,
             validation.Accepted?.Statement,
-            clock.UtcNow);
+            clock.UtcNow,
+            questionId);
         records.Add(record);
 
         if (validation.Accepted is not { } accepted)
@@ -111,6 +115,22 @@ public sealed partial class QueryService(
         }
 
         return await CompleteAsync(record, result);
+    }
+
+    private async Task<Guid?> LinkedQuestionAsync(
+        Guid connectionId, ExecuteStatementRequest request, CancellationToken cancellationToken)
+    {
+        if (request.QuestionId is not { } questionId)
+        {
+            return null;
+        }
+
+        var question = await questions.GetByIdAsync(questionId, cancellationToken);
+        return question is { Status: QuestionStatus.Answered }
+            && question.ConnectionId == connectionId
+            && question.Sql == request.Statement
+                ? question.Id
+                : null;
     }
 
     private async Task<ValidationResult> ValidateAsync(

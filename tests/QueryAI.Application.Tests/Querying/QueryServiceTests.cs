@@ -16,6 +16,7 @@ public sealed class QueryServiceTests
     private readonly InMemoryDatabaseConnectionRepository _connections = new();
     private readonly InMemoryDatabaseStructureRepository _structures = new();
     private readonly InMemoryQueryRecordRepository _records = new();
+    private readonly InMemoryQuestionRecordRepository _questions = new();
     private readonly FakeSqlValidator _validator = new();
     private readonly FakeSqlExecutor _executor = new();
     private readonly FakeCredentialProtector _protector = new();
@@ -27,7 +28,7 @@ public sealed class QueryServiceTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private QueryService Service(TimeSpan? timeout = null) =>
-        new(_connections, _structures, _records, [_validator], [_executor], _protector, _uow, _currentUser, _clock,
+        new(_connections, _structures, _records, _questions, [_validator], [_executor], _protector, _uow, _currentUser, _clock,
             new QueryMetrics(), _logger)
         {
             Timeout = timeout ?? TimeSpan.FromSeconds(5),
@@ -80,6 +81,57 @@ public sealed class QueryServiceTests
         result.Value.Rows.Count.ShouldBe(2);
         result.Value.ExecutedStatement.ShouldBe("REWRITTEN " + Statement);
         _executor.Calls.ShouldHaveSingleItem().Password.ShouldBe(Password);
+    }
+
+    private QueryAI.Domain.Questions.Entities.QuestionRecord Question(
+        Guid connectionId, string sql = Statement, bool answered = true)
+    {
+        var question = QueryAI.Domain.Questions.Entities.QuestionRecord.Start(
+            connectionId, "Loja", null, "pergunta", "provedor/modelo", _clock.UtcNow);
+        if (answered)
+        {
+            question.Complete(
+                QueryAI.Domain.Questions.Models.QuestionOutcome.Answered(
+                    sql, QueryAI.Domain.Questions.Models.QuestionUsage.None, 1),
+                TimeSpan.Zero);
+        }
+
+        _questions.Add(question);
+        return question;
+    }
+
+    [Fact]
+    public async Task The_execution_of_a_generated_statement_is_linked_to_the_question()
+    {
+        var connection = Saved();
+        var question = Question(connection.Id);
+
+        await Service().ExecuteAsync(connection.Id, new ExecuteStatementRequest(Statement, question.Id), Ct);
+
+        _records.Records.ShouldHaveSingleItem().QuestionId.ShouldBe(question.Id);
+    }
+
+    [Theory]
+    [InlineData("other_connection")]
+    [InlineData("other_statement")]
+    [InlineData("not_answered")]
+    [InlineData("unknown")]
+    public async Task A_link_that_does_not_match_is_ignored(string scenario)
+    {
+        var connection = Saved();
+        var questionId = scenario switch
+        {
+            "other_connection" => Question(Guid.NewGuid()).Id,
+            "other_statement" => Question(connection.Id, "select 2").Id,
+            "not_answered" => Question(connection.Id, answered: false).Id,
+            _ => Guid.NewGuid(),
+        };
+
+        var result = await Service().ExecuteAsync(
+            connection.Id, new ExecuteStatementRequest(Statement, questionId), Ct);
+
+        result.Value.Status.ShouldBe(ExecutionStatus.Succeeded);
+        _records.Records.ShouldHaveSingleItem().QuestionId.ShouldBeNull();
     }
 
     [Fact]
@@ -212,7 +264,7 @@ public sealed class QueryServiceTests
 
     [Fact]
     public void The_default_deadline_is_45_seconds() =>
-        new QueryService(_connections, _structures, _records, [_validator], [_executor], _protector, _uow,
+        new QueryService(_connections, _structures, _records, _questions, [_validator], [_executor], _protector, _uow,
                 _currentUser, _clock, new QueryMetrics(), _logger)
             .Timeout.ShouldBe(TimeSpan.FromSeconds(45));
 }

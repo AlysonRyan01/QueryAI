@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { AI_SETTINGS_QUERY_KEY, getAiSettings } from '../../api/ai.js';
 import { CONNECTIONS_QUERY_KEY, getConnection } from '../../api/connections.js';
 import { executeStatement } from '../../api/queries.js';
+import { askQuestion } from '../../api/questions.js';
 import { getStructure, structureQueryKey } from '../../api/structure.js';
 import Button from '../../components/Button.jsx';
 import ErrorMessage from '../../components/ErrorMessage.jsx';
@@ -11,6 +13,7 @@ import TextArea from '../../components/TextArea.jsx';
 import ViewWarning from '../../components/ViewWarning.jsx';
 import ConnectionGone from '../Connections/ConnectionGone.jsx';
 import { failureMessage } from './executionMessages.js';
+import QuestionPanel from './QuestionPanel.jsx';
 import RejectionNotice from './RejectionNotice.jsx';
 import ResultTable from './ResultTable.jsx';
 import styles from './QueryPage.module.css';
@@ -25,11 +28,28 @@ function QueryView({ connectionId }) {
     queryKey: structureQueryKey(connectionId),
     queryFn: ({ signal }) => getStructure(connectionId, signal),
   });
+  const ai = useQuery({
+    queryKey: AI_SETTINGS_QUERY_KEY,
+    queryFn: ({ signal }) => getAiSettings(signal),
+  });
   const running = useRef(null);
   const execution = useMutation({
-    mutationFn: (text) => {
+    mutationFn: ({ text, questionId }) => {
       running.current = new AbortController();
-      return executeStatement(connectionId, text, running.current.signal);
+      return executeStatement(connectionId, text, running.current.signal, questionId);
+    },
+  });
+  const asking = useMutation({
+    mutationFn: async (input) => {
+      const controller = new AbortController();
+      running.current = controller;
+      const answer = await askQuestion(connectionId, input, controller.signal);
+      return { answer, signal: controller.signal };
+    },
+    onSuccess: ({ answer, signal }) => {
+      if (!answer.sql || signal.aborted) return;
+      setStatement(answer.sql);
+      execution.mutate({ text: answer.sql, questionId: answer.recordId });
     },
   });
 
@@ -39,10 +59,24 @@ function QueryView({ connectionId }) {
   const cancelled = execution.error?.name === 'AbortError';
   const requestError = cancelled ? null : execution.error;
 
-  const canRun = statement.trim().length > 0 && !execution.isPending;
+  const fromQuestion = Boolean(execution.variables?.questionId);
+  const executingTyped = execution.isPending && !fromQuestion;
+  let questionPhase = null;
+  if (execution.isPending && fromQuestion) questionPhase = 'execution';
+  else if (asking.isPending) questionPhase = 'question';
+  const busy = execution.isPending || asking.isPending;
+
+  const canRun = statement.trim().length > 0 && !busy;
 
   const run = () => {
-    if (canRun) execution.mutate(statement);
+    if (!canRun) return;
+    asking.reset();
+    execution.mutate({ text: statement });
+  };
+
+  const ask = (input) => {
+    execution.reset();
+    asking.mutate(input);
   };
 
   const runWithKeyboard = (event) => {
@@ -51,7 +85,7 @@ function QueryView({ connectionId }) {
     run();
   };
 
-  const goneError = [connection.error, requestError].find(
+  const goneError = [connection.error, requestError, asking.error].find(
     (error) => error?.code === 'connection_not_found',
   );
   if (goneError) return <ConnectionGone error={goneError} />;
@@ -68,6 +102,15 @@ function QueryView({ connectionId }) {
         <Link to="/conexoes">Voltar para as conexões</Link>
       </p>
       {structure.data && <ViewWarning objects={structure.data.objects} />}
+      <QuestionPanel
+        connectionId={connectionId}
+        settings={ai}
+        asking={asking}
+        phase={questionPhase}
+        busy={busy}
+        onAsk={ask}
+        onCancel={cancel}
+      />
       <TextArea
         label="Consulta SQL"
         rows={8}
@@ -81,10 +124,10 @@ function QueryView({ connectionId }) {
         onKeyDown={runWithKeyboard}
       />
       <div className={styles.actions}>
-        <Button disabled={!canRun} loading={execution.isPending} onClick={run}>
+        <Button disabled={!canRun} loading={executingTyped} onClick={run}>
           Executar
         </Button>
-        {execution.isPending && (
+        {executingTyped && (
           <Button variant="secondary" onClick={cancel}>
             Cancelar
           </Button>

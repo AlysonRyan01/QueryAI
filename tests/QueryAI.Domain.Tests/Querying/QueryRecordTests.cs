@@ -23,6 +23,16 @@ public sealed class QueryRecordTests
     }
 
     [Fact]
+    public void The_question_that_originated_the_statement_is_optional()
+    {
+        var questionId = Guid.NewGuid();
+
+        Start().QuestionId.ShouldBeNull();
+        QueryRecord.Start(Guid.NewGuid(), "Loja", null, "select 1", null, Now, questionId)
+            .QuestionId.ShouldBe(questionId);
+    }
+
+    [Fact]
     public void Statement_and_name_limits_are_enforced()
     {
         Should.Throw<ArgumentException>(() => Start(statement: ""));

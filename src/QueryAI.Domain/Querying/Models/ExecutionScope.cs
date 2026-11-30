@@ -40,5 +40,11 @@ public sealed class ExecutionScope
                 .ToList())));
     }
 
+    public IReadOnlyList<ScopeObject> Released => _objects.Values
+        .Where(o => !o.IsExcluded && o.AllowedColumns.Any())
+        .OrderBy(o => o.Schema, StringComparer.Ordinal)
+        .ThenBy(o => o.Name, StringComparer.Ordinal)
+        .ToList();
+
     public ScopeObject? Find(string schema, string name) => _objects.GetValueOrDefault((schema, name));
 }

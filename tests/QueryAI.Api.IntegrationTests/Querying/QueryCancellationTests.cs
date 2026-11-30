@@ -13,10 +13,10 @@ public sealed class QueryCancellationTests(PostgresFixture postgres) : QueryTest
         await SeedShopAsync();
     }
 
-    private Task<long> ActiveStatementsAsync() =>
+    private Task<long> ActiveStatementsAsync(string containing = "") =>
         MigrationTests.CountAsync(
             Postgres.ServerConnectionString,
-            $"pg_stat_activity WHERE datname = '{External.Access.Database}' AND application_name = 'queryai-query' AND state = 'active'");
+            $"pg_stat_activity WHERE datname = '{External.Access.Database}' AND application_name = 'queryai-query' AND state = 'active' AND query LIKE '%{containing}%'");
 
     private static async Task<TimeSpan> WaitUntilAsync(Func<Task<bool>> condition, TimeSpan limit)
     {
@@ -39,7 +39,10 @@ public sealed class QueryCancellationTests(PostgresFixture postgres) : QueryTest
             new { statement = "SELECT count(*) FROM loja.numeros a CROSS JOIN loja.numeros b CROSS JOIN loja.numeros c" },
             Json,
             cancellation.Token);
-        await WaitUntilAsync(async () => await ActiveStatementsAsync() == 1, TimeSpan.FromSeconds(10));
+        await WaitUntilAsync(
+            async () => await ActiveStatementsAsync("loja.numeros") >= 1, TimeSpan.FromSeconds(10));
+        await Task.Delay(TimeSpan.FromMilliseconds(500), Ct);
+        (await ActiveStatementsAsync("loja.numeros")).ShouldBeGreaterThanOrEqualTo(1);
 
         await cancellation.CancelAsync();
 

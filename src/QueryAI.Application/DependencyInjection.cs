@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using QueryAI.Application.AiModels.Services;
 using QueryAI.Application.Auth.Services;
 using QueryAI.Application.Connections.Services;
 using QueryAI.Application.Querying.Services;
+using QueryAI.Application.Questions.Services;
 using QueryAI.Application.Setup.Services;
 using QueryAI.Application.Structures.Services;
 
@@ -18,6 +20,13 @@ public static class DependencyInjection
         services.AddScoped<StructureService>();
         services.AddScoped<QueryService>();
         services.AddSingleton<QueryMetrics>();
+        services.AddScoped<QuestionService>();
+        services.AddScoped<SqlGenerationService>();
+        services.AddScoped<AiModelService>();
+        services.AddSingleton<AiModelGate>();
+        services.AddSingleton<QuestionMetrics>();
+        services.AddSingleton<QuestionAdmission>();
+        services.AddScoped<AiUsageService>();
         return services;
     }
 }

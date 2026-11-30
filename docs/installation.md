@@ -210,6 +210,66 @@ a duração e a quantidade de linhas. Os resultados e as mensagens de erro do ba
 O texto do comando também aparece nos logs da API: **não escreva senhas nem dados pessoais dentro do
 SQL**.
 
+### Perguntas em português (IA)
+
+Na tela **Consultar**, o painel **Perguntar** recebe uma pergunta, a IA escreve o SQL, ele aparece no
+campo de consulta e é executado com as mesmas proteções do SQL escrito por você. Sem chave
+configurada, o restante da aplicação funciona normalmente.
+
+**Configurar**
+
+1. Crie uma conta e uma chave no [OpenRouter](https://openrouter.ai), de preferência com um limite
+   de crédito baixo na própria chave.
+2. Grave a chave no `.env` em `QUERYAI_OPENROUTER_API_KEY` e rode `docker compose up -d`. Não a
+   compartilhe nem a coloque no repositório.
+3. Em **Configurações**, busque um modelo, adicione-o e, se quiser, marque o padrão. Só aparecem
+   modelos com uso de ferramentas. Os marcados como **sem formato garantido** falham mais.
+
+O contêiner `api` precisa de saída HTTPS para `openrouter.ai`.
+
+**O que é enviado**
+
+A pergunta, como você escrever, e os nomes das tabelas e visões liberadas. Das tabelas que a IA
+pedir, também os nomes e tipos das colunas liberadas. Nunca são enviados dados das tabelas,
+resultados, mensagens de erro do banco, itens bloqueados, endereço, usuário ou senha do banco.
+**Não escreva dados pessoais na pergunta.**
+
+**Coleta de dados pelos provedores**
+
+Por padrão, a instância só usa provedores que declaram não coletar nem treinar com o que recebem. A
+declaração é do provedor; a instância não tem como verificá-la.
+
+Muitos modelos gratuitos só funcionam permitindo a coleta. Para isso, defina
+`QUERYAI_AI_ALLOW_DATA_COLLECTION=true`. **Com essa opção, suas perguntas e os nomes das tabelas e
+colunas podem ser guardados e usados em treinamento.** A tela avisa enquanto ela estiver ligada.
+
+**Limites e custos**
+
+| Variável | Padrão | Significado |
+|---|---|---|
+| `QUERYAI_AI_QUESTIONS_PER_MINUTE` | 10 | perguntas por minuto |
+| `QUERYAI_AI_QUESTIONS_PER_DAY` | 200 | perguntas por dia (UTC) |
+| `QUERYAI_AI_MAX_CONTEXT_CHARS` | 60000 | tamanho máximo da estrutura enviada |
+| `QUERYAI_AI_MAX_OUTPUT_TOKENS` | 8000 | tokens de resposta por chamada |
+| `QUERYAI_AI_MAX_TOOL_ROUNDS` | 3 | pedidos de colunas por pergunta |
+
+Cada pergunta faz de duas a quatro chamadas com os padrões, e espera no máximo 60 segundos. O custo
+informado pelo provedor aparece em cada resposta e em **Configurações**, em créditos do OpenRouter.
+Modelos gratuitos têm limites de uso próprios do provedor, contados por **chamada**: na consulta
+feita em 2026-11-30, 50 por dia para contas com menos de 10 créditos comprados, o que dá cerca de 16
+perguntas por dia. **Cancelar** interrompe a espera; alguns
+provedores continuam gerando e cobram a resposta inteira. O consumo de perguntas interrompidas pode
+não ser informado.
+
+**Registro**
+
+Cada pergunta fica em `question_records`, com o texto, o modelo, o desfecho, o SQL gerado, o consumo
+e o custo. Os resultados não são gravados. O texto da pergunta não vai para os logs; o SQL gerado
+vai.
+
+**A IA erra.** Confira o SQL mostrado antes de confiar no resultado. Ela não conhece as chaves
+estrangeiras e deduz as junções pelos nomes.
+
 **Riscos aceitos nesta versão**
 
 - A opção **Conexão criptografada** criptografa o tráfego, mas **não verifica o certificado** do
@@ -220,7 +280,7 @@ SQL**.
 
 ## 7. Onde ficam os dados e como fazer backup
 
-Todos os dados da instância (conta, auditoria, conexões, estrutura e registro de consultas) ficam no banco interno, no volume Docker **`queryai_queryai-db-data`**. O backup é
+Todos os dados da instância (conta, auditoria, conexões, estrutura, modelos e registros de consultas e perguntas) ficam no banco interno, no volume Docker **`queryai_queryai-db-data`**. O backup é
 responsabilidade do operador.
 
 **Backup** (recomendado: diário, guardado fora do servidor):
@@ -268,7 +328,9 @@ docker compose logs -f api     # logs estruturados em JSON (um evento por linha)
 - Cada consulta gera um log `Statement finished ...` com a situação e o texto do comando, sem os
   resultados. As verificações feitas no catálogo do banco externo aparecem como
   `Catalog check finished ...`.
-- Senhas, hashes e segredos da instância nunca são registrados.
+- Cada pergunta gera um log `Question finished ...` com modelo, desfecho, consumo e o SQL gerado,
+  sem o texto da pergunta.
+- Senhas, hashes, a chave do OpenRouter e outros segredos da instância nunca são registrados.
 
 | Sintoma | Causa provável |
 |---|---|

@@ -2,7 +2,9 @@ using System.Net;
 using Microsoft.Extensions.Options;
 using QueryAI.Api.Options;
 using QueryAI.Api.Validations;
+using QueryAI.Application.Questions.Settings;
 using QueryAI.Application.Setup.Settings;
+using QueryAI.Infrastructure.Ai.Settings;
 using QueryAI.Infrastructure.Security.Settings;
 
 namespace QueryAI.Api.Setup;
@@ -46,12 +48,42 @@ internal static class OptionsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<SecurityOptions>, SecurityOptionsValidator>();
 
+        services.AddOptions<OpenRouterSettings>()
+            .Configure<IConfiguration>((o, c) =>
+            {
+                var key = c["QUERYAI_OPENROUTER_API_KEY"];
+                o.ApiKey = OptionsValidation.IsMissingOrPlaceholder(key) ? null : key!.Trim();
+                o.BaseUrl = string.IsNullOrWhiteSpace(c["QUERYAI_OPENROUTER_BASE_URL"])
+                    ? OpenRouterSettings.DefaultBaseUrl
+                    : c["QUERYAI_OPENROUTER_BASE_URL"]!.Trim().TrimEnd('/');
+                o.AllowDataCollection =
+                    bool.TryParse(c["QUERYAI_AI_ALLOW_DATA_COLLECTION"], out var allowed) && allowed;
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<OpenRouterSettings>, OpenRouterSettingsValidator>();
+
+        services.AddOptions<QuestionLimitSettings>()
+            .Configure<IConfiguration>((o, c) =>
+            {
+                o.QuestionsPerMinute = Number(c, "QUERYAI_AI_QUESTIONS_PER_MINUTE", o.QuestionsPerMinute);
+                o.QuestionsPerDay = Number(c, "QUERYAI_AI_QUESTIONS_PER_DAY", o.QuestionsPerDay);
+                o.MaxContextCharacters = Number(c, "QUERYAI_AI_MAX_CONTEXT_CHARS", o.MaxContextCharacters);
+                o.MaxOutputTokens = Number(c, "QUERYAI_AI_MAX_OUTPUT_TOKENS", o.MaxOutputTokens);
+                o.MaxToolRounds = Number(c, "QUERYAI_AI_MAX_TOOL_ROUNDS", o.MaxToolRounds);
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<QuestionLimitSettings>, QuestionLimitSettingsValidator>();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<QuestionLimitSettings>>().Value);
+
         services.AddOptions<ApiDocsOptions>()
             .Configure<IConfiguration>((o, c) =>
                 o.Enabled = bool.TryParse(c["QUERYAI_ENABLE_API_DOCS"], out var enabled) && enabled);
 
         return services;
     }
+
+    private static int Number(IConfiguration configuration, string name, int fallback) =>
+        int.TryParse(configuration[name], out var value) ? value : fallback;
 
     public static IReadOnlyList<IPNetwork> ParseNetworks(string value) =>
         value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

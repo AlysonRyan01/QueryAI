@@ -8,4 +8,6 @@ public enum ErrorKind
     NotFound,
     Conflict,
     Locked,
+    Unprocessable,
+    BadGateway,
 }

@@ -44,6 +44,7 @@ independente**, e ela é recomendada antes de publicar ou de ligar a geração d
 | Só o PostgreSQL 17 foi testado; o analisador usa a gramática do 18, e bancos sem UTF-8 não foram testados | Validar antes de declarar suporte |
 | O analisador é código nativo de terceiros dentro do processo da API, sem auditoria da cadeia de fornecimento | Entrada limitada a 20.000 caracteres e usuário autenticado |
 | Sem limite de consultas simultâneas nem de disco temporário no banco externo | Limitado pelo tempo de 30 s |
+| Cancelamento pedido nos primeiros milissegundos, enquanto o banco prepara a consulta, é descartado pelo PostgreSQL, e ela segue até o limite de 30 s, contrariando SC-003 nesse intervalo | Observado nos testes em 2026-11-30. Possível correção: `client_connection_check_interval` na sessão |
 | Uma linha muito larga pode ocupar dezenas de MB antes do corte de 5 MB | Aceito no MVP |
 | Falha inesperada dentro do validador responde erro sem registrar a tentativa | Não observada nos testes |
 | O texto do comando é gravado e aparece no log | Documentado na instalação |

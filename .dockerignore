@@ -17,3 +17,5 @@ specs/
 .claude/
 docs/
 tests/
+**/.env
+**/.env.*

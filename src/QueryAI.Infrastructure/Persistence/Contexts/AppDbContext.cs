@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using QueryAI.Domain.AiModels.Entities;
 using QueryAI.Domain.Auditing.Entities;
 using QueryAI.Domain.Connections.Entities;
 using QueryAI.Domain.Querying.Entities;
+using QueryAI.Domain.Questions.Entities;
 using QueryAI.Domain.Structures.Entities;
 using QueryAI.Domain.Users.Entities;
 
@@ -19,6 +21,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<DatabaseObject> DatabaseObjects => Set<DatabaseObject>();
 
     public DbSet<QueryRecord> QueryRecords => Set<QueryRecord>();
+
+    public DbSet<AiModel> AiModels => Set<AiModel>();
+
+    public DbSet<QuestionRecord> QuestionRecords => Set<QuestionRecord>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

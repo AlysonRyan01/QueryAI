@@ -1,10 +1,26 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 4.0.0 → 4.1.0
-Bump rationale: MINOR — Principle I gains one narrowly defined exception, catalog reading, so the
-database structure can be read before the SQL validation pipeline exists. Everything compliant
-with 4.0.0 remains compliant.
+Version change: 4.1.0 → 5.0.0
+Bump rationale: MAJOR — a requirement of non-negotiable Principle II is redefined: Structured
+Outputs is no longer mandatory for every AI model. Backend schema validation becomes the MUST.
+
+Changes in 5.0.0:
+  - II: "saídas MUST usar Structured Outputs" → the backend MUST validate every answer against a
+    fixed schema; Structured Outputs MUST be requested when the model supports it.
+  - IV: model validation requires Tool Calling; Structured Outputs support is recorded, not required.
+  - VI: new rule — by default only AI providers that declare no data collection or training;
+    relaxing it requires explicit operator configuration, off by default, shown in the interface.
+  - Restrições: AI stack wording follows II and IV.
+
+Templates reviewed for 5.0.0 (read the constitution at runtime, not modified): plan, spec and
+tasks templates — compatible.
+
+Follow-up for 5.0.0:
+  - specs/005-ai-sql-question: update spec, plan, research, data model, contracts and tasks.
+
+History (4.1.0): MINOR — Principle I gains one narrowly defined exception, catalog reading, so the
+database structure can be read before the SQL validation pipeline exists.
 
 Changes in 4.1.0:
   - I: "sem exceções nem atalhos" → fixed catalog statements shipped in the provider code MAY run
@@ -144,8 +160,9 @@ por ferramentas (tool calling) expostas pelo backend.
 - Ferramentas disponíveis ao agente (ex.: consultar metadados, validar SQL, executar consulta
   autorizada) MUST ter contratos tipados, entradas validadas e operar apenas sobre as conexões
   ativas da instância e dentro do escopo autorizado de cada uma.
-- Saídas da IA consumidas pelo sistema (SQL proposto, tipo de gráfico, explicação) MUST usar
-  Structured Outputs com schema validado; respostas fora do schema são tratadas como erro.
+- Saídas da IA consumidas pelo sistema (SQL proposto, tipo de gráfico, explicação) MUST ser
+  validadas pelo backend contra um schema fixo; respostas fora do schema são tratadas como erro.
+  Structured Outputs MUST ser solicitado quando o modelo o suportar.
 - O ciclo de autocorreção de consultas MUST ter número máximo de tentativas configurável.
 - O SQL efetivamente executado MUST ser exibido ao usuário para transparência.
 - Conteúdo vindo do banco do cliente (nomes, comentários, dados) MUST ser tratado como dado não
@@ -209,9 +226,9 @@ abstrações, sem alterar o núcleo da aplicação.
   identificador do modelo (ex.: `anthropic/claude-sonnet-4`) é configuração persistida no banco da
   aplicação, nunca fixado no código. A conta da instância altera os modelos disponíveis e o modelo
   padrão pela interface.
-- O backend MUST validar o modelo escolhido (existência no OpenRouter e suporte a Tool Calling e
-  Structured Outputs) antes de aceitá-lo, e MUST registrar em cada conversa/consulta qual modelo
-  foi usado.
+- O backend MUST validar o modelo escolhido (existência no OpenRouter e suporte a Tool Calling)
+  antes de aceitá-lo, MUST registrar se ele suporta Structured Outputs e MUST registrar em cada
+  conversa/consulta qual modelo foi usado.
 - Lógica específica de dialeto MUST NOT vazar para `Domain` ou para fluxos genéricos de
   `Application`.
 
@@ -252,6 +269,9 @@ sua própria infraestrutura, usada por uma única pessoa (usuário único).
 - Credenciais de bancos externos MUST ser criptografadas em repouso com chave fornecida pelo
   operador da instância, nunca registradas em log, nunca retornadas pela API e descriptografadas
   apenas no momento da conexão.
+- Por padrão, a instância MUST usar somente provedores de IA que declarem não coletar nem treinar
+  com o conteúdo enviado. Permitir outros provedores MUST exigir configuração explícita do
+  operador, desligada por padrão, e a interface MUST informar enquanto estiver ligada.
 - Segredos (chave do OpenRouter, chave de criptografia, senhas de infraestrutura) MUST vir de
   configuração do operador (variáveis de ambiente/arquivos de secrets), nunca do repositório nem
   de valores padrão embutidos nas imagens.
@@ -322,8 +342,8 @@ arquitetura e a qualidade.
 - **Consultas em bancos externos**: Dapper sobre o driver nativo (no MVP, Npgsql).
   EF Core MUST NOT ser usado para executar SQL dinâmico em bancos de clientes.
 - **Cache e auxiliares**: Redis, somente quando houver necessidade justificada.
-- **IA**: OpenRouter via abstração própria, com Tool Calling e Structured Outputs; modelo
-  configurável pelo frontend (Princípio IV).
+- **IA**: OpenRouter via abstração própria, com Tool Calling obrigatório e Structured Outputs
+  quando o modelo suportar; modelo configurável pelo frontend (Princípio IV).
 - **Frontend**: React com JavaScript (sem TypeScript), interface limpa, profissional e
   minimalista no estilo BI + chat. O frontend MUST NOT conter regras de segurança das quais o
   backend dependa.
@@ -369,4 +389,4 @@ projeto. Em caso de conflito, a constituição vence até ser formalmente emenda
   justificativa e alternativa mais simples rejeitada. Os Princípios I e II não admitem exceção.
 - **Revisão periódica**: a constituição SHOULD ser revisada ao final de cada marco do roadmap.
 
-**Version**: 4.1.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-30
+**Version**: 5.0.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-30

@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QueryAI.Application.Abstractions.Ai.Interfaces;
 using QueryAI.Application.Abstractions.Databases.Interfaces;
 using QueryAI.Application.Abstractions.Persistence.Interfaces;
 using QueryAI.Application.Abstractions.Security.Interfaces;
 using QueryAI.Domain.Common.Interfaces;
+using QueryAI.Infrastructure.Ai.Services;
 using QueryAI.Infrastructure.Common.Services;
 using QueryAI.Infrastructure.Databases.Services;
 using QueryAI.Infrastructure.Persistence.Contexts;
@@ -32,12 +34,26 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseConnectionRepository, DatabaseConnectionRepository>();
         services.AddScoped<IDatabaseStructureRepository, DatabaseStructureRepository>();
         services.AddScoped<IQueryRecordRepository, QueryRecordRepository>();
+        services.AddScoped<IAiModelRepository, AiModelRepository>();
+        services.AddScoped<IQuestionRecordRepository, QuestionRecordRepository>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.AddSingleton<IDatabaseProvider, PostgreSqlDatabaseProvider>();
         services.AddSingleton<IDatabaseProvider, SqlServerDatabaseProvider>();
         services.AddSingleton<ISchemaReader, PostgreSqlSchemaReader>();
         services.AddSingleton<ISqlValidator, PostgreSqlSqlValidator>();
         services.AddSingleton<ISqlExecutor, PostgreSqlSqlExecutor>();
+        services.AddSingleton<ISqlPromptRules, PostgreSqlPromptRules>();
+        services.AddHttpClient(OpenRouterChatClient.HttpClientName)
+            .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                ActivityHeadersPropagator = null,
+                AllowAutoRedirect = false,
+                UseCookies = false,
+            })
+            .RemoveAllLoggers();
+        services.AddSingleton<IAiChatClient, OpenRouterChatClient>();
+        services.AddSingleton<IAiModelCatalog, OpenRouterModelCatalog>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
         services.AddScoped<ISecurityAuditWriter, SecurityAuditWriter>();

@@ -20,6 +20,8 @@ public sealed class QueryRecord : Entity
 
     public Guid? UserId { get; private set; }
 
+    public Guid? QuestionId { get; private set; }
+
     public string Statement { get; private set; }
 
     public string? ExecutedStatement { get; private set; }
@@ -44,7 +46,8 @@ public sealed class QueryRecord : Entity
         Guid? userId,
         string statement,
         string? executedStatement,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? questionId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionName);
         ArgumentException.ThrowIfNullOrEmpty(statement);
@@ -63,6 +66,7 @@ public sealed class QueryRecord : Entity
             ConnectionId = connectionId,
             ConnectionName = connectionName,
             UserId = userId,
+            QuestionId = questionId,
             Statement = statement.Replace('\0', '\uFFFD'),
             ExecutedStatement = executedStatement,
             Status = ExecutionStatus.Running,

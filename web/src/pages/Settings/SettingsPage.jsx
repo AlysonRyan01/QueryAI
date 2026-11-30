@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { KeyRound } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider.jsx';
 import PageHeader from '../../components/PageHeader.jsx';
+import AiSettings from './AiSettings.jsx';
 import styles from './SettingsPage.module.css';
 
 export default function SettingsPage() {
@@ -23,6 +24,7 @@ export default function SettingsPage() {
           <KeyRound size={16} aria-hidden="true" /> Trocar senha
         </Link>
       </section>
+      <AiSettings />
     </>
   );
 }

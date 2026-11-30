@@ -115,6 +115,47 @@ public sealed class MigrationTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Upgrading_from_the_query_version_preserves_blocks_and_records()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history"))
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        await using (var db = new AppDbContext(options))
+        {
+            await db.GetService<IMigrator>().MigrateAsync("AddQueryRecords", Ct);
+        }
+
+        await InsertUserAsync(connectionString, "a@queryai.test");
+        await ScalarAsync(connectionString, """
+            INSERT INTO database_connections
+                (id, name, normalized_name, kind, host, port, database_name, username, password_ciphertext, use_encryption, created_at_utc, updated_at_utc, structure_read_at_utc, structure_outdated)
+            VALUES ('11111111-1111-1111-1111-111111111111', 'Loja', 'LOJA', 'PostgreSql', 'db', 5432, 'loja', 'leitor', decode('01', 'hex'), false, now(), now(), now(), false);
+            INSERT INTO database_objects (id, connection_id, schema_name, name, kind, is_excluded)
+            VALUES ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'loja', 'clientes', 'Table', false);
+            INSERT INTO database_columns (id, object_id, name, data_type, ordinal, is_excluded)
+            VALUES (gen_random_uuid(), '22222222-2222-2222-2222-222222222222', 'email', 'text', 1, true);
+            INSERT INTO query_records
+                (id, connection_id, connection_name, statement, status, row_count, truncated, duration_ms, created_at_utc)
+            VALUES (gen_random_uuid(), '11111111-1111-1111-1111-111111111111', 'Loja', 'SELECT 1', 'Succeeded', 1, false, 2, now())
+            """);
+
+        await using (var factory = new QueryAIWebApplicationFactory(connectionString))
+        {
+            _ = factory.Server;
+        }
+
+        (await CountAsync(connectionString, "users")).ShouldBe(1);
+        (await CountAsync(connectionString, "database_connections WHERE structure_read_at_utc IS NOT NULL")).ShouldBe(1);
+        (await CountAsync(connectionString, "database_columns WHERE name = 'email' AND is_excluded")).ShouldBe(1);
+        (await CountAsync(connectionString, "query_records WHERE statement = 'SELECT 1' AND question_id IS NULL"))
+            .ShouldBe(1);
+        (await CountAsync(connectionString, "ai_models")).ShouldBe(0);
+        (await CountAsync(connectionString, "question_records")).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Concurrent_startups_both_succeed_without_creating_accounts()
     {
         var connectionString = await postgres.CreateDatabaseAsync();
