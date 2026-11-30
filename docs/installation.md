@@ -1,7 +1,8 @@
 # Guia de instalação — QueryAI (self-hosted)
 
 Este guia é para o **operador**: a pessoa responsável por instalar e manter a instância do
-QueryAI na infraestrutura da organização. Cada instalação atende **uma única organização**.
+QueryAI. Cada instalação é usada por **uma única pessoa**: há uma só conta, criada pela própria
+aplicação web no primeiro acesso.
 
 ## 1. Pré-requisitos
 
@@ -21,12 +22,17 @@ Edite o `.env` e preencha **obrigatoriamente**:
 | Variável | O que colocar |
 |---|---|
 | `POSTGRES_PASSWORD` | Senha forte e aleatória do banco interno (`openssl rand -base64 32`) |
-| `QUERYAI_ADMIN_EMAIL` | E-mail do primeiro administrador |
-| `QUERYAI_ADMIN_PASSWORD` | Senha inicial do administrador (mínimo de 12 caracteres) |
+| `QUERYAI_ENCRYPTION_KEY` | Chave que criptografa as senhas das conexões: 32 bytes em Base64, gerados com `openssl rand -base64 32` |
 
 Valores vazios ou iguais a `change-me` impedem a inicialização, e a mensagem informa qual variável
 está faltando. A lista completa de variáveis está em
-[`specs/001-project-foundation/contracts/environment.md`](../specs/001-project-foundation/contracts/environment.md).
+[`specs/001-project-foundation/contracts/environment.md`](../specs/001-project-foundation/contracts/environment.md)
+e, para a chave de criptografia, em
+[`specs/002-database-connections/contracts/environment.md`](../specs/002-database-connections/contracts/environment.md).
+
+> **Guarde uma cópia da `QUERYAI_ENCRYPTION_KEY` fora do servidor, separada do backup do banco.**
+> Se ela for perdida ou trocada, a instância continua funcionando, mas o teste das conexões passa a
+> informar que a senha salva não pode ser lida: edite cada conexão e informe a senha de novo.
 
 > O `.env` contém segredos: restrinja as permissões (`chmod 600 .env`) e não o versione.
 
@@ -47,18 +53,35 @@ curl -s http://localhost:8080/api/version    # {"version":"..."}
 Na primeira inicialização, a API:
 
 1. espera o banco ficar disponível (até 60 s);
-2. cria/atualiza a estrutura do banco automaticamente;
-3. cria o administrador do `.env`, **caso ainda não exista usuário com esse e-mail**.
+2. cria/atualiza a estrutura do banco automaticamente.
 
-## 4. Primeiro acesso
+O banco interno também publica a porta `5432`, **somente em `127.0.0.1`**: dá para acessá-lo com
+um cliente SQL no próprio servidor (usuário, banco e senha são os `POSTGRES_*` do `.env`), mas não
+pela rede. Se essa porta já estiver em uso no servidor, altere o primeiro `5432` da linha `ports`
+do serviço `db` no `docker-compose.yml`.
 
-Acesse o endereço HTTPS configurado no seu proxy, entre com o e-mail e a senha do `.env` e
-defina uma nova senha (obrigatório no primeiro acesso). Depois, cadastre os demais usuários em
-**Configurações → Usuários**.
+## 4. Primeiro acesso (criar a conta)
 
-- Alterar `QUERYAI_ADMIN_PASSWORD` depois **não** muda a senha de uma conta existente.
-- Alterar `QUERYAI_ADMIN_EMAIL` e reiniciar **cria um novo administrador**. Isso também serve para
-  recuperar o acesso se todos os administradores perderem suas senhas.
+Acesse o endereço HTTPS configurado no seu proxy. Enquanto não existir conta, a aplicação mostra
+a página **Criar conta**: informe nome, e-mail e senha (não há tamanho mínimo, mas use uma senha longa: ela é a única proteção da instância). Ao concluir,
+você já entra na aplicação. A partir daí a página de criação deixa de existir e o acesso é pelo
+login.
+
+> **Crie a conta logo após subir a instância, antes de liberar o acesso externo.** Enquanto não
+> houver conta, quem abrir a aplicação primeiro consegue criá-la.
+
+### Esqueci a senha
+
+Não há recuperação por e-mail. Para recuperar o acesso:
+
+1. defina `QUERYAI_RESET_ACCOUNT=true` no `.env` e rode `docker compose up -d`;
+2. a conta é removida, as sessões abertas são encerradas e a página **Criar conta** volta a
+   aparecer (conexões e demais dados da instância são mantidos);
+3. volte `QUERYAI_RESET_ACCOUNT=false` e rode `docker compose up -d` de novo;
+4. crie a conta novamente pela aplicação.
+
+Enquanto a opção estiver `true`, **toda** reinicialização remove a conta, e a API registra um
+aviso a cada inicialização.
 
 ### Avaliação local sem HTTPS
 
@@ -78,10 +101,29 @@ Garanta que a porta 8080 só seja acessível pelo proxy (firewall). Se o proxy r
 servidor do Docker e você quer o IP real dos usuários nos registros de auditoria, inclua o IP do
 proxy em `QUERYAI_TRUSTED_PROXIES`.
 
-## 6. Onde ficam os dados e como fazer backup
+## 6. Conexões com bancos de dados
 
-Todos os dados da instância (usuários, auditoria e, nas próximas versões, conexões e histórico)
-ficam no banco interno, no volume Docker **`queryai_queryai-db-data`**. O backup é
+Na área **Conexões** é possível cadastrar bancos **PostgreSQL** e **SQL Server**, testar, editar e
+remover. Antes de cadastrar:
+
+- **Libere a rede** do container `api` até o endereço e a porta de cada banco.
+- Crie no banco externo um **usuário somente leitura** e use-o na conexão. Nesta versão isso é uma
+  orientação: a aplicação ainda não verifica as permissões do usuário.
+- Instâncias nomeadas do SQL Server (`servidor\instancia`) não são aceitas: informe a porta TCP.
+
+A senha é guardada criptografada, nunca volta a ser exibida e precisa ser informada em toda edição.
+
+**Riscos aceitos nesta versão**
+
+- A opção **Conexão criptografada** criptografa o tráfego, mas **não verifica o certificado** do
+  servidor. Quem conseguir interceptar a rede entre a instância e o banco pode se passar por ele e
+  obter a senha. Mantenha esse trecho em uma rede confiável.
+- É possível cadastrar o próprio banco interno da instância. Isso expõe os dados dela a quem usar
+  essa conexão.
+
+## 7. Onde ficam os dados e como fazer backup
+
+Todos os dados da instância (conta, auditoria e conexões) ficam no banco interno, no volume Docker **`queryai_queryai-db-data`**. O backup é
 responsabilidade do operador.
 
 **Backup** (recomendado: diário, guardado fora do servidor):
@@ -100,10 +142,13 @@ docker compose up -d
 
 > `docker compose down` preserva o volume. **`docker compose down -v` apaga todos os dados.**
 
-## 7. Atualizar para uma nova versão
+## 8. Atualizar para uma nova versão
+
+**Vindo da versão 0.1.0**: antes de atualizar, acrescente `QUERYAI_ENCRYPTION_KEY` ao `.env`
+(seção 2). Sem ela a nova versão não sobe.
 
 ```bash
-# 1. faça backup (seção 6)
+# 1. faça backup (seção 7)
 # 2. ajuste QUERYAI_VERSION no .env para a nova versão
 docker compose pull      # ou: docker compose build
 docker compose up -d
@@ -112,7 +157,7 @@ docker compose up -d
 A estrutura do banco é atualizada automaticamente na inicialização, sem perda de dados. Rodar
 mais de uma réplica da API ao mesmo tempo é seguro: a atualização é aplicada uma única vez.
 
-## 8. Logs e diagnóstico
+## 9. Logs e diagnóstico
 
 ```bash
 docker compose logs -f api     # logs estruturados em JSON (um evento por linha)
@@ -120,13 +165,17 @@ docker compose logs -f api     # logs estruturados em JSON (um evento por linha)
 
 - Erros exibidos na interface trazem um **código de rastreamento** (`traceId`), que pode ser
   buscado nos logs.
-- Eventos de segurança (logins, bloqueios, alterações de usuários) aparecem nos logs como
+- Eventos de segurança (criação e redefinição da conta, logins, bloqueios, troca de senha, criação,
+  edição e remoção de conexões) aparecem nos logs como
   `Security event ...` e ficam gravados na tabela `security_audit_events`.
 - Senhas, hashes e segredos nunca são registrados.
 
 | Sintoma | Causa provável |
 |---|---|
 | `api` reinicia com "A variável de ambiente X é obrigatória" | Variável ausente ou com `change-me` no `.env` |
+| `api` reinicia com "QUERYAI_ENCRYPTION_KEY deve conter 32 bytes em Base64" | Chave incompleta ou em outro formato; gere com `openssl rand -base64 32` |
+| Teste de conexão diz que a senha salva não pode ser lida | A `QUERYAI_ENCRYPTION_KEY` mudou; restaure a anterior ou edite a conexão informando a senha |
 | "O banco interno não ficou disponível em 60 segundos" | Serviço `db` parado, ou `POSTGRES_*` divergente do volume existente |
 | Login mostra "Esta instância exige HTTPS" | Acesso direto por HTTP; use o proxy HTTPS (ou a opção de avaliação local) |
-| Conta bloqueada | 5 senhas erradas seguidas: aguarde 15 minutos ou peça a um administrador para redefinir a senha |
+| Conta bloqueada | 5 senhas erradas seguidas: aguarde 15 minutos (ou redefina a conta, seção 4) |
+| A página "Criar conta" aparece de novo | `QUERYAI_RESET_ACCOUNT=true` ficou ativo no `.env`; volte para `false` |

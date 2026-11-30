@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: QueryAI API — Estrutura e Escopo
+  version: 0.3.0
+  description: |
+    Contrato da feature 003-schema-scope. Autenticação, header `X-Requested-With` e formato de erro
+    seguem o contrato da feature 001-project-foundation.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+tags:
+  - name: Estrutura
+paths:
+  /api/connections/{id}/structure:
+    get:
+      tags: [Estrutura]
+      summary: Cópia guardada da estrutura; não acessa o banco externo
+      parameters: [{ $ref: '#/components/parameters/ConnectionId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Structure' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/connections/{id}/structure/refresh:
+    post:
+      tags: [Estrutura]
+      summary: Lê o banco externo e mescla com a cópia
+      parameters:
+        - { $ref: '#/components/parameters/ConnectionId' }
+        - { $ref: '#/components/parameters/XRequestedWith' }
+      responses:
+        '200':
+          description: Leitura concluída, com sucesso ou falha
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StructureRefreshResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/connections/{id}/structure/objects/{objectId}:
+    put:
+      tags: [Estrutura]
+      summary: Bloqueia ou libera uma tabela ou visão
+      parameters:
+        - { $ref: '#/components/parameters/ConnectionId' }
+        - { name: objectId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/XRequestedWith' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Exclusion' }
+      responses:
+        '204': { description: Escopo atualizado }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /api/connections/{id}/structure/columns/{columnId}:
+    put:
+      tags: [Estrutura]
+      summary: Bloqueia ou libera uma coluna
+      parameters:
+        - { $ref: '#/components/parameters/ConnectionId' }
+        - { name: columnId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/XRequestedWith' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Exclusion' }
+      responses:
+        '204': { description: Escopo atualizado }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: queryai.session }
+  parameters:
+    ConnectionId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    XRequestedWith: { name: X-Requested-With, in: header, required: true, schema: { type: string, const: QueryAI } }
+  responses:
+    Problem:
+      description: "Erro (RFC 9457). Códigos: validation_failed, connection_not_found, structure_item_not_found, structure_not_supported, structure_changed, unauthorized"
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [title, status, code, traceId]
+            properties:
+              title: { type: string }
+              status: { type: integer }
+              code: { type: string }
+              traceId: { type: string }
+  schemas:
+    Structure:
+      type: object
+      required: [outdated, objects]
+      properties:
+        readAtUtc: { type: [string, 'null'], format: date-time }
+        outdated: { type: boolean }
+        objects: { type: array, items: { $ref: '#/components/schemas/StructureObject' } }
+    StructureObject:
+      type: object
+      required: [id, schema, name, kind, isExcluded, columns]
+      properties:
+        id: { type: string, format: uuid }
+        schema: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [Table, View] }
+        isExcluded: { type: boolean }
+        columns: { type: array, items: { $ref: '#/components/schemas/StructureColumn' } }
+    StructureColumn:
+      type: object
+      required: [id, name, dataType, isExcluded]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        dataType: { type: string }
+        isExcluded: { type: boolean }
+    Exclusion:
+      type: object
+      required: [isExcluded]
+      properties:
+        isExcluded: { type: boolean }
+    StructureRefreshResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Succeeded, CredentialsRejected, Unreachable, CredentialsUnreadable, TimedOut, TooLarge, Failed]
+        summary:
+          oneOf:
+            - { $ref: '#/components/schemas/StructureSummary' }
+            - { type: 'null' }
+    StructureSummary:
+      type: object
+      required: [addedObjects, removedObjects, addedColumns, removedColumns, discardedExclusions]
+      properties:
+        addedObjects: { type: integer }
+        removedObjects: { type: integer }
+        addedColumns: { type: integer }
+        removedColumns: { type: integer }
+        discardedExclusions: { type: array, items: { type: string } }

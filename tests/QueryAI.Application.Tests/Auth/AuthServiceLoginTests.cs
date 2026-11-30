@@ -3,7 +3,6 @@ using QueryAI.Application.Auth.Services;
 using QueryAI.Application.Tests.Fakes;
 using QueryAI.Domain.Auditing.Enums;
 using QueryAI.Domain.Users.Entities;
-using QueryAI.Domain.Users.Enums;
 
 namespace QueryAI.Application.Tests.Auth;
 
@@ -19,7 +18,7 @@ public sealed class AuthServiceLoginTests
 
     public AuthServiceLoginTests()
     {
-        _user = User.Create("Ana", "ana@example.com", _hasher.Hash(Password), Role.Analyst, false, _clock.UtcNow);
+        _user = User.Create("Ana", "ana@example.com", _hasher.Hash(Password), _clock.UtcNow);
         _users.Add(_user);
     }
 
@@ -48,16 +47,6 @@ public sealed class AuthServiceLoginTests
         wrong.Error!.Code.ShouldBe("invalid_credentials");
         unknown.Error.Message.ShouldBe(wrong.Error.Message);
         _audit.Events.Count(e => e.Type == SecurityEventType.LoginFailed).ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task Inactive_user_cannot_login()
-    {
-        _user.Deactivate(_clock.UtcNow);
-
-        var result = await Service().LoginAsync(new LoginRequest("ana@example.com", Password), TestContext.Current.CancellationToken);
-
-        result.Error!.Code.ShouldBe("invalid_credentials");
     }
 
     [Fact]
@@ -95,7 +84,7 @@ public sealed class AuthServiceLoginTests
     [Fact]
     public async Task Legacy_hash_is_upgraded_on_successful_login()
     {
-        var legacy = User.Create("Leo", "leo@example.com", "old:" + Password, Role.Analyst, false, _clock.UtcNow);
+        var legacy = User.Create("Leo", "leo@example.com", "old:" + Password, _clock.UtcNow);
         _users.Add(legacy);
 
         var result = await Service().LoginAsync(new LoginRequest("leo@example.com", Password), TestContext.Current.CancellationToken);

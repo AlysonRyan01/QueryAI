@@ -11,8 +11,10 @@ public sealed partial class OpenApiContractTests(PostgresFixture postgres) : Int
     [Fact]
     public async Task Generated_document_contains_all_contract_operations()
     {
-        var contract = ReadContractOperations();
-        contract.Count.ShouldBeGreaterThan(10);
+        var contracts = FindContracts();
+        contracts.Count.ShouldBeGreaterThan(1);
+        var contract = contracts.SelectMany(ReadContractOperations).Distinct().ToList();
+        contract.ShouldContain("DELETE /api/connections/{id}");
 
         var document = await ReadJsonAsync(await Factory.CreateClient().GetAsync("/openapi/v1.json", Ct));
         var generated = document.GetProperty("paths").EnumerateObject()
@@ -23,9 +25,8 @@ public sealed partial class OpenApiContractTests(PostgresFixture postgres) : Int
         missing.ShouldBeEmpty();
     }
 
-    private static List<string> ReadContractOperations()
+    private static List<string> ReadContractOperations(string path)
     {
-        var path = FindContract();
         var operations = new List<string>();
         string? currentPath = null;
         foreach (var line in File.ReadLines(path))
@@ -47,7 +48,7 @@ public sealed partial class OpenApiContractTests(PostgresFixture postgres) : Int
         return operations;
     }
 
-    private static string FindContract()
+    private static List<string> FindContracts()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "QueryAI.slnx")))
@@ -55,7 +56,10 @@ public sealed partial class OpenApiContractTests(PostgresFixture postgres) : Int
             dir = dir.Parent;
         }
 
-        return Path.Combine(dir!.FullName, "specs", "001-project-foundation", "contracts", "openapi.yaml");
+        return Directory.EnumerateDirectories(Path.Combine(dir!.FullName, "specs"))
+            .Select(feature => Path.Combine(feature, "contracts", "openapi.yaml"))
+            .Where(File.Exists)
+            .ToList();
     }
 
     [GeneratedRegex(@"^  (/[^:]+):\s*$")]

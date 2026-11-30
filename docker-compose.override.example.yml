@@ -1,7 +1,4 @@
 services:
-  db:
-    ports:
-      - "5432:5432"
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Development

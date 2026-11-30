@@ -36,11 +36,11 @@ public sealed class AuthService(
         var now = clock.UtcNow;
         var user = await users.GetByNormalizedEmailAsync(User.NormalizeEmail(request.Email), cancellationToken);
 
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
             passwordHasher.Verify(GetDummyHash(), request.Password);
-            audit.Record(SecurityEventType.LoginFailed, actorUserId: null, targetUserId: user?.Id,
-                new Dictionary<string, string> { ["reason"] = user is null ? "unknown_email" : "inactive" });
+            audit.Record(SecurityEventType.LoginFailed, actorUserId: null, targetUserId: null,
+                new Dictionary<string, string> { ["reason"] = "unknown_email" });
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return UserErrors.InvalidCredentials;
         }
@@ -87,7 +87,7 @@ public sealed class AuthService(
     public async Task<Result<CurrentUserDto>> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await users.GetByIdAsync(userId, cancellationToken);
-        return user is { IsActive: true }
+        return user is not null
             ? CurrentUserDto.From(user)
             : Error.Unauthorized("unauthorized", "Sessão inválida.");
     }
@@ -102,7 +102,7 @@ public sealed class AuthService(
         }
 
         var user = await users.GetByIdAsync(userId, cancellationToken);
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
             return UserErrors.InvalidCredentials;
         }

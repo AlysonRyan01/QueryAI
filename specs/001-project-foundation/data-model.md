@@ -24,7 +24,7 @@ Banco interno: PostgreSQL, nomes em snake_case. Todas as datas em UTC (`timestam
 
 **Validações de domínio**
 
-- Senha: mínimo de 12 e máximo de 128 caracteres (FR-012), diferente da senha atual na troca.
+- Senha: obrigatória, máximo de 128 caracteres, sem mínimo (FR-012); diferente da senha atual na troca.
 - E-mail único de forma case-insensitive.
 - Pelo menos um usuário com `role = Admin AND is_active = true` deve existir sempre (FR-019).
 

@@ -5,14 +5,13 @@ namespace QueryAI.Domain.Users.Policies;
 
 public static class PasswordPolicy
 {
-    public const int MinLength = 12;
     public const int MaxLength = 128;
 
     public static Result Validate(string? password)
     {
-        if (string.IsNullOrEmpty(password) || password.Length < MinLength)
+        if (string.IsNullOrEmpty(password))
         {
-            return UserErrors.InvalidPassword($"A senha deve ter no mínimo {MinLength} caracteres.");
+            return UserErrors.InvalidPassword("Informe a senha.");
         }
 
         if (password.Length > MaxLength)

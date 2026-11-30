@@ -11,8 +11,10 @@ public sealed class QueryAIWebApplicationFactory(
     IReadOnlyDictionary<string, string?>? settings = null,
     Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
-    public const string AdminEmail = "admin@queryai.test";
-    public const string AdminPassword = "Initial-Admin-Pass-1";
+    public const string AccountName = "Conta Teste";
+    public const string AccountEmail = "conta@queryai.test";
+    public const string AccountPassword = "Account-Initial-Pass-1";
+    public const string EncryptionKey = "cXVlcnlhaS10ZXN0LWVuY3J5cHRpb24ta2V5LTAwMDE=";
 
     public string ConnectionString => connectionString;
 
@@ -25,12 +27,10 @@ public sealed class QueryAIWebApplicationFactory(
         var defaults = new Dictionary<string, string?>
         {
             ["ConnectionStrings:Default"] = connectionString,
-            ["QUERYAI_ADMIN_EMAIL"] = AdminEmail,
-            ["QUERYAI_ADMIN_PASSWORD"] = AdminPassword,
-            ["QUERYAI_ADMIN_NAME"] = "Admin Inicial",
             ["QUERYAI_ALLOW_INSECURE_HTTP"] = "true",
             ["QUERYAI_LOGIN_RATE_LIMIT_PER_MINUTE"] = "1000",
             ["QUERYAI_LOG_LEVEL"] = "Debug",
+            ["QUERYAI_ENCRYPTION_KEY"] = EncryptionKey,
         };
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {

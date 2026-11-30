@@ -14,7 +14,7 @@ secrets handling, distribution · **Gate**: constitution "Fluxo de Desenvolvimen
 
 ## Verified controls
 
-- **Passwords**: PBKDF2-HMAC-SHA512 (ASP.NET Identity V3) with salt, transparent rehash; length 12–128 (upper bound prevents hashing DoS).
+- **Passwords**: PBKDF2-HMAC-SHA512 (ASP.NET Identity V3) with salt, transparent rehash; length 1–128 (upper bound prevents hashing DoS). The 12-character minimum was removed on 2026-11-30 by the project owner's decision; lockout and rate limit are the remaining protection against guessing.
 - **Brute force**: per-account lockout (5 failures → 15 min) and per-IP rate limit on login (10/min, configurable).
 - **Session cookie**: `HttpOnly`, `SameSite=Strict`, `Secure` outside dev/evaluation mode, 8 h sliding idle expiry; re-validated against the DB on every request (active + security stamp), so deactivation, role, password change and reset revoke sessions on the next request.
 - **CSRF**: `SameSite=Strict` + mandatory `X-Requested-With: QueryAI` on state-changing `/api` calls; no CORS enabled.

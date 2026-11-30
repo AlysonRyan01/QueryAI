@@ -2,16 +2,16 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './AuthProvider.jsx';
 import Spinner from '../components/Spinner.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
-import ForbiddenPage from '../pages/Forbidden/ForbiddenPage.jsx';
 import styles from './guards.module.css';
+
+export const SETUP_PATH = '/primeiro-acesso';
 
 function FullPageStatus({ children }) {
   return <div className={styles.center}>{children}</div>;
 }
 
-export function RequireAuth() {
-  const { user, isLoading, error } = useAuth();
-  const location = useLocation();
+export function AuthStatusGate({ children }) {
+  const { isLoading, error } = useAuth();
 
   if (isLoading) {
     return (
@@ -29,22 +29,16 @@ export function RequireAuth() {
     );
   }
 
-  if (!user) {
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?redirect=${redirect}`} replace />;
-  }
-
-  return <Outlet />;
+  return children;
 }
 
-export function RequirePasswordChanged() {
-  const { user } = useAuth();
-  if (user?.mustChangePassword) return <Navigate to="/trocar-senha" replace />;
-  return <Outlet />;
-}
+export function RequireAuth() {
+  const { user, accountExists } = useAuth();
+  const location = useLocation();
 
-export function RequireAdmin() {
-  const { user } = useAuth();
-  if (user?.role !== 'Admin') return <ForbiddenPage />;
-  return <Outlet />;
+  if (user) return <Outlet />;
+  if (accountExists === false) return <Navigate to={SETUP_PATH} replace />;
+
+  const redirect = encodeURIComponent(location.pathname + location.search);
+  return <Navigate to={`/login?redirect=${redirect}`} replace />;
 }

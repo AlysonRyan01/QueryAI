@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG VERSION=0.1.0
+ARG VERSION=0.2.0
 WORKDIR /source
 
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
@@ -17,7 +17,7 @@ RUN dotnet publish src/QueryAI.Api/QueryAI.Api.csproj \
       -p:Version=${VERSION} -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-ARG VERSION=0.1.0
+ARG VERSION=0.2.0
 LABEL org.opencontainers.image.title="QueryAI API" \
       org.opencontainers.image.version="${VERSION}"
 

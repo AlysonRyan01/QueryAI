@@ -8,6 +8,7 @@ public sealed class AuthorizationSweepTests(PostgresFixture postgres) : Integrat
     private static readonly string[] PublicEndpoints =
     [
         "GET /health/live", "GET /health/ready", "GET /api/version", "POST /api/auth/login",
+        "GET /api/setup/status", "POST /api/setup/account",
     ];
 
     [Fact]
@@ -17,7 +18,7 @@ public sealed class AuthorizationSweepTests(PostgresFixture postgres) : Integrat
             .Where(e => !PublicEndpoints.Contains($"{e.Method} {e.Template}"))
             .Where(e => !e.Template.StartsWith("/openapi", StringComparison.Ordinal) && !e.Template.StartsWith("/scalar", StringComparison.Ordinal))
             .ToList();
-        endpoints.Count.ShouldBeGreaterThan(5);
+        endpoints.ShouldNotBeEmpty();
 
         var client = Factory.CreateApiClient();
         var failures = new List<string>();
@@ -35,29 +36,22 @@ public sealed class AuthorizationSweepTests(PostgresFixture postgres) : Integrat
     }
 
     [Fact]
-    public async Task Pending_password_change_blocks_every_endpoint_except_me_change_password_and_logout()
+    public void The_sweep_covers_every_connection_endpoint()
     {
-        string[] allowed = [.. PublicEndpoints, "GET /api/auth/me", "POST /api/auth/change-password", "POST /api/auth/logout"];
-        var endpoints = EndpointEnumerator.List(Factory.Services)
-            .Where(e => !allowed.Contains($"{e.Method} {e.Template}"))
-            .Where(e => !e.Template.StartsWith("/openapi", StringComparison.Ordinal) && !e.Template.StartsWith("/scalar", StringComparison.Ordinal))
+        var connectionEndpoints = EndpointEnumerator.List(Factory.Services)
+            .Select(e => $"{e.Method} {e.Template}")
+            .Where(e => e.Contains("/api/connections", StringComparison.Ordinal))
             .ToList();
 
-        var client = Factory.CreateApiClient();
-        (await LoginAsync(client, QueryAIWebApplicationFactory.AdminEmail, QueryAIWebApplicationFactory.AdminPassword)).EnsureSuccessStatusCode();
+        connectionEndpoints.Count.ShouldBe(7);
+        connectionEndpoints.ShouldAllBe(e => !PublicEndpoints.Contains(e));
+    }
 
-        var failures = new List<string>();
-        foreach (var endpoint in endpoints)
-        {
-            using var request = endpoint.CreateRequest();
-            var response = await client.SendAsync(request, Ct);
-            var code = response.StatusCode == HttpStatusCode.Forbidden ? await ReadProblemCodeAsync(response) : null;
-            if (code != "password_change_required")
-            {
-                failures.Add($"{endpoint.Method} {endpoint.Template} -> {(int)response.StatusCode} {code}");
-            }
-        }
+    [Fact]
+    public async Task Every_public_endpoint_is_mapped()
+    {
+        var mapped = EndpointEnumerator.List(Factory.Services).Select(e => $"{e.Method} {e.Template}").ToHashSet(StringComparer.Ordinal);
 
-        failures.ShouldBeEmpty();
+        PublicEndpoints.Where(p => !mapped.Contains(p)).ShouldBeEmpty();
     }
 }

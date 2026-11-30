@@ -41,17 +41,8 @@ export function renderApp(path, handler) {
   return { ...utils, router, fetchMock };
 }
 
-export const ADMIN = {
+export const ACCOUNT = {
   id: 'a1',
-  name: 'Ana Admin',
+  name: 'Ana Souza',
   email: 'ana@queryai.test',
-  role: 'Admin',
-  mustChangePassword: false,
-};
-export const ANALYST = {
-  ...ADMIN,
-  id: 'b2',
-  name: 'Beto Analista',
-  email: 'beto@queryai.test',
-  role: 'Analyst',
 };

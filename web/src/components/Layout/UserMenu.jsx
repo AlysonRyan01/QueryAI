@@ -59,7 +59,6 @@ export default function UserMenu() {
           <div className={styles.identity}>
             <strong>{user.name}</strong>
             <span>{user.email}</span>
-            <span>{user.role === 'Admin' ? 'Administrador' : 'Analista'}</span>
           </div>
           <button
             type="button"

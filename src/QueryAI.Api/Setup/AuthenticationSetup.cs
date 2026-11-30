@@ -6,6 +6,7 @@ using QueryAI.Api.Extensions;
 using QueryAI.Api.Options;
 using QueryAI.Application.Abstractions.Persistence.Interfaces;
 using QueryAI.Application.Auth.Dtos;
+using QueryAI.Domain.Common.Errors;
 
 namespace QueryAI.Api.Setup;
 
@@ -42,6 +43,14 @@ internal static partial class AuthenticationSetup
     public static bool AllowsInsecureHttp(SecurityOptions security, IHostEnvironment environment) =>
         security.AllowInsecureHttp || environment.IsDevelopment();
 
+    public static Error? HttpsRequiredError(HttpContext httpContext, SecurityOptions security, IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        return httpContext.Request.IsHttps || AllowsInsecureHttp(security, environment)
+            ? null
+            : Error.Validation("https_required", "Esta instância exige HTTPS. Acesse pelo endereço seguro.");
+    }
+
     public static void WarnIfInsecure(WebApplication app)
     {
         var security = app.Services.GetRequiredService<IOptions<SecurityOptions>>().Value;
@@ -64,20 +73,15 @@ internal static partial class AuthenticationSetup
 
         var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
         var user = await users.GetByIdAsync(userId.Value, context.HttpContext.RequestAborted);
-        if (user is null || !user.IsActive || !string.Equals(user.SecurityStamp.ToString(), stamp, StringComparison.Ordinal))
+        if (user is null || !string.Equals(user.SecurityStamp.ToString(), stamp, StringComparison.Ordinal))
         {
             await RejectAsync(context);
             return;
         }
 
-        var current = SessionClaims.CreatePrincipal(CurrentUserDto.From(user), user.SecurityStamp);
-        var changed =
-            principal!.FindFirst(SessionClaims.Role)?.Value != user.Role.ToString()
-            || principal.MustChangePasswordFlag() != user.MustChangePassword
-            || principal.Identity?.Name != user.Name;
-        if (changed)
+        if (principal!.Identity?.Name != user.Name)
         {
-            context.ReplacePrincipal(current);
+            context.ReplacePrincipal(SessionClaims.CreatePrincipal(CurrentUserDto.From(user), user.SecurityStamp));
             context.ShouldRenew = true;
         }
     }

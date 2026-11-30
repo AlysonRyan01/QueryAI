@@ -11,6 +11,7 @@ internal sealed partial class DatabaseMigrator(IServiceScopeFactory scopeFactory
     : IHostedService
 {
     internal static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(60);
+    private const long MigrationLockKey = 0x5175657279414901;
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -19,6 +20,21 @@ internal sealed partial class DatabaseMigrator(IServiceScopeFactory scopeFactory
 
         await WaitForDatabaseAsync(db, cancellationToken);
 
+        await using var lockConnection = new NpgsqlConnection(db.Database.GetConnectionString());
+        await lockConnection.OpenAsync(cancellationToken);
+        await ExecuteAsync(lockConnection, "SELECT pg_advisory_lock(@key)", cancellationToken);
+        try
+        {
+            await ApplyPendingMigrationsAsync(db, cancellationToken);
+        }
+        finally
+        {
+            await ExecuteAsync(lockConnection, "SELECT pg_advisory_unlock(@key)", CancellationToken.None);
+        }
+    }
+
+    private async Task ApplyPendingMigrationsAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
         var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
         if (pending.Count == 0)
         {
@@ -30,6 +46,13 @@ internal sealed partial class DatabaseMigrator(IServiceScopeFactory scopeFactory
         LogApplying(logger, pending.Count, migrationList);
         await db.Database.MigrateAsync(cancellationToken);
         LogApplied(logger);
+    }
+
+    private static async Task ExecuteAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("key", MigrationLockKey);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

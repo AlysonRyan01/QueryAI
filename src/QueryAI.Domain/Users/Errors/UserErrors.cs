@@ -14,20 +14,8 @@ public static class UserErrors
     public static readonly Error SamePassword =
         Error.Validation("same_password", "A nova senha deve ser diferente da senha atual.");
 
-    public static readonly Error EmailAlreadyExists =
-        Error.Conflict("email_already_exists", "Já existe um usuário com este e-mail.");
-
-    public static readonly Error LastAdmin =
-        Error.Conflict("last_admin", "A instância precisa de pelo menos um administrador ativo.");
-
-    public static readonly Error NotFound =
-        Error.NotFound("not_found", "Usuário não encontrado.");
-
-    public static readonly Error PasswordChangeRequired =
-        Error.Forbidden("password_change_required", "É necessário trocar a senha antes de continuar.");
-
-    public static readonly Error ConcurrencyConflict =
-        Error.Conflict("concurrency_conflict", "O registro foi alterado por outra pessoa. Recarregue e tente novamente.");
+    public static readonly Error AccountAlreadyExists =
+        Error.Conflict("account_already_exists", "A conta desta instância já foi criada. Entre com seu e-mail e senha.");
 
     public static Error AccountLocked(TimeSpan remaining)
     {

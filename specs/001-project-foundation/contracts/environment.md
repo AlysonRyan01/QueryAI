@@ -11,9 +11,7 @@ indicando o nome da variável (FR-002).
 | `POSTGRES_PASSWORD` | **sim** | — | Senha do usuário do banco interno |
 | `POSTGRES_USER` | não | `queryai` | Usuário do banco interno |
 | `POSTGRES_DB` | não | `queryai` | Nome do banco interno |
-| `QUERYAI_ADMIN_EMAIL` | **sim** | — | E-mail do administrador inicial (criado se não existir) |
-| `QUERYAI_ADMIN_PASSWORD` | **sim** | — | Senha inicial (≥ 12 caracteres); a troca é obrigatória no primeiro login |
-| `QUERYAI_ADMIN_NAME` | não | `Administrador` | Nome exibido do administrador inicial |
+| `QUERYAI_RESET_ACCOUNT` | não | `false` | Quando `true`, remove a conta na inicialização para que ela seja criada de novo pela página de primeiro acesso (recuperação de senha); volte para `false` em seguida |
 | `QUERYAI_TRUSTED_PROXIES` | não | sub-rede interna do compose | Lista separada por vírgula de IPs/CIDRs cujos headers `X-Forwarded-*` são confiáveis |
 | `QUERYAI_SESSION_IDLE_HOURS` | não | `8` | Expiração da sessão por inatividade |
 | `QUERYAI_ALLOW_INSECURE_HTTP` | não | `false` | Permite login via HTTP simples (somente para avaliação local; loga um aviso em toda inicialização) |
@@ -21,8 +19,11 @@ indicando o nome da variável (FR-002).
 | `QUERYAI_LOG_LEVEL` | não | `Information` | Nível mínimo de log |
 | `QUERYAI_ENABLE_API_DOCS` | não | `false` | Expõe a documentação interativa da API em produção |
 
-Variáveis reservadas para etapas futuras (não usadas nesta feature): `QUERYAI_ENCRYPTION_KEY`,
+Variáveis reservadas para etapas futuras (não usadas nesta feature):
 `QUERYAI_OPENROUTER_API_KEY`, `REDIS_*`.
+
+A partir da feature 002, `QUERYAI_ENCRYPTION_KEY` é obrigatória: veja
+[o contrato dela](../../002-database-connections/contracts/environment.md).
 
 **Regras**
 

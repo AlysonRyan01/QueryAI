@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADMIN, ok, problem, renderApp } from '../../test/renderApp.jsx';
+import { ACCOUNT, ok, problem, renderApp } from '../../test/renderApp.jsx';
 
 async function submitLogin() {
   const user = userEvent.setup();
@@ -13,6 +13,7 @@ async function submitLogin() {
 function loginRespondsWith(response) {
   return (url, init) => {
     if (url === '/api/auth/me') return problem(401, 'unauthorized');
+    if (url === '/api/setup/status') return ok({ accountExists: true });
     if (url === '/api/auth/login' && init.method === 'POST') return response();
     return undefined;
   };
@@ -39,21 +40,10 @@ describe('LoginPage', () => {
     expect(screen.getByText(/trace-123/)).toBeInTheDocument();
   });
 
-  it('redirects to the password change when required', async () => {
-    const { router } = renderApp(
-      '/login',
-      loginRespondsWith(() => ok({ ...ADMIN, mustChangePassword: true })),
-    );
-
-    await submitLogin();
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/trocar-senha'));
-  });
-
   it('returns to the original page after login', async () => {
     const { router } = renderApp(
       '/login?redirect=%2Fhistorico',
-      loginRespondsWith(() => ok(ADMIN)),
+      loginRespondsWith(() => ok(ACCOUNT)),
     );
 
     await submitLogin();
@@ -64,7 +54,7 @@ describe('LoginPage', () => {
   it('ignores external redirect targets', async () => {
     const { router } = renderApp(
       '/login?redirect=%2F%2Fevil.example',
-      loginRespondsWith(() => ok(ADMIN)),
+      loginRespondsWith(() => ok(ACCOUNT)),
     );
 
     await submitLogin();

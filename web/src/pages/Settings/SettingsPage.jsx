@@ -1,25 +1,28 @@
-import { NavLink, Outlet } from 'react-router';
+import { Link } from 'react-router';
+import { KeyRound } from 'lucide-react';
+import { useAuth } from '../../app/AuthProvider.jsx';
 import PageHeader from '../../components/PageHeader.jsx';
 import styles from './SettingsPage.module.css';
 
-const TABS = [{ to: 'usuarios', label: 'Usuários' }];
-
 export default function SettingsPage() {
+  const { user } = useAuth();
   return (
     <>
-      <PageHeader title="Configurações" description="Administração da instância." />
-      <nav className={styles.tabs} aria-label="Seções de configurações">
-        {TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ''}`}
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
+      <PageHeader title="Configurações" description="Conta e preferências da instância." />
+      <section className={styles.section} aria-labelledby="account-heading">
+        <h2 id="account-heading" className={styles.heading}>
+          Conta
+        </h2>
+        <dl className={styles.details}>
+          <dt>Nome</dt>
+          <dd>{user?.name}</dd>
+          <dt>E-mail</dt>
+          <dd>{user?.email}</dd>
+        </dl>
+        <Link to="/trocar-senha" className={styles.action}>
+          <KeyRound size={16} aria-hidden="true" /> Trocar senha
+        </Link>
+      </section>
     </>
   );
 }

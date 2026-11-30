@@ -18,7 +18,6 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.NormalizedEmail).IsUnique();
 
         builder.Property(u => u.PasswordHash).IsRequired();
-        builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(u => u.SecurityStamp).IsRequired();
 
         builder.Property<uint>("Version").IsRowVersion();

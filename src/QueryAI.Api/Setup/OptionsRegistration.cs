@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using QueryAI.Api.Options;
 using QueryAI.Api.Validations;
 using QueryAI.Application.Setup.Settings;
+using QueryAI.Infrastructure.Security.Settings;
 
 namespace QueryAI.Api.Setup;
 
@@ -23,15 +24,14 @@ internal static class OptionsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
 
-        services.AddOptions<InitialAdminSettings>()
-            .Configure<IConfiguration>((o, c) =>
-            {
-                o.Email = c["QUERYAI_ADMIN_EMAIL"]?.Trim() ?? string.Empty;
-                o.Password = c["QUERYAI_ADMIN_PASSWORD"] ?? string.Empty;
-                o.Name = string.IsNullOrWhiteSpace(c["QUERYAI_ADMIN_NAME"]) ? "Administrador" : c["QUERYAI_ADMIN_NAME"]!.Trim();
-            })
+        services.AddOptions<CredentialEncryptionSettings>()
+            .Configure<IConfiguration>((o, c) => o.Key = c["QUERYAI_ENCRYPTION_KEY"])
             .ValidateOnStart();
-        services.AddSingleton<IValidateOptions<InitialAdminSettings>, InitialAdminSettingsValidator>();
+        services.AddSingleton<IValidateOptions<CredentialEncryptionSettings>, CredentialEncryptionSettingsValidator>();
+
+        services.AddOptions<AccountResetSettings>()
+            .Configure<IConfiguration>((o, c) =>
+                o.ResetAccount = bool.TryParse(c["QUERYAI_RESET_ACCOUNT"], out var reset) && reset);
 
         services.AddOptions<SecurityOptions>()
             .Configure<IConfiguration>((o, c) =>

@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: QueryAI API — Conexões
+  version: 0.2.0
+  description: |
+    Contrato da feature 002-database-connections. Autenticação, header `X-Requested-With` e
+    formato de erro seguem o contrato da feature 001-project-foundation.
+    A senha da conexão é somente de escrita: nenhuma resposta a contém.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+tags:
+  - name: Conexões
+paths:
+  /api/connections:
+    get:
+      tags: [Conexões]
+      summary: Lista as conexões por nome
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Connection' } }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Conexões]
+      summary: Cadastra uma conexão
+      parameters: [{ $ref: '#/components/parameters/XRequestedWith' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveConnection' }
+      responses:
+        '201':
+          description: Criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/connections/test:
+    post:
+      tags: [Conexões]
+      summary: Testa dados ainda não salvos
+      parameters: [{ $ref: '#/components/parameters/XRequestedWith' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectionAccess' }
+      responses:
+        '200':
+          description: Teste concluído, com sucesso ou falha
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectionTestResult' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/connections/{id}:
+    get:
+      tags: [Conexões]
+      summary: Uma conexão
+      parameters: [{ $ref: '#/components/parameters/ConnectionId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Conexões]
+      summary: Edita uma conexão
+      parameters: [{ $ref: '#/components/parameters/ConnectionId' }, { $ref: '#/components/parameters/XRequestedWith' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveConnection' }
+      responses:
+        '200':
+          description: Atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Conexões]
+      summary: Remove a conexão e a credencial
+      parameters: [{ $ref: '#/components/parameters/ConnectionId' }, { $ref: '#/components/parameters/XRequestedWith' }]
+      responses:
+        '204': { description: Removida }
+        '404': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /api/connections/{id}/test:
+    post:
+      tags: [Conexões]
+      summary: Testa a conexão salva
+      parameters: [{ $ref: '#/components/parameters/ConnectionId' }, { $ref: '#/components/parameters/XRequestedWith' }]
+      responses:
+        '200':
+          description: Teste concluído, com sucesso ou falha
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectionTestResult' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: queryai.session }
+  parameters:
+    ConnectionId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    XRequestedWith: { name: X-Requested-With, in: header, required: true, schema: { type: string, const: QueryAI } }
+  responses:
+    Problem:
+      description: "Erro (RFC 9457). Códigos: validation_failed, connection_not_found, connection_name_taken, unauthorized"
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [title, status, code, traceId]
+            properties:
+              title: { type: string }
+              status: { type: integer }
+              code: { type: string }
+              traceId: { type: string }
+              errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+  schemas:
+    DatabaseKind: { type: string, enum: [PostgreSql, SqlServer] }
+    ConnectionAccess:
+      type: object
+      required: [kind, host, port, database, username, password, useEncryption]
+      properties:
+        kind: { $ref: '#/components/schemas/DatabaseKind' }
+        host: { type: string, minLength: 1, maxLength: 253 }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        database: { type: string, minLength: 1, maxLength: 128 }
+        username: { type: string, minLength: 1, maxLength: 128 }
+        password: { type: string, minLength: 1, maxLength: 1024, writeOnly: true }
+        useEncryption: { type: boolean }
+    SaveConnection:
+      allOf:
+        - { $ref: '#/components/schemas/ConnectionAccess' }
+        - type: object
+          required: [name]
+          properties:
+            name: { type: string, minLength: 2, maxLength: 80 }
+            description: { type: [string, 'null'], maxLength: 500 }
+    Connection:
+      type: object
+      required: [id, name, kind, host, port, database, username, useEncryption, createdAtUtc, updatedAtUtc]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        kind: { $ref: '#/components/schemas/DatabaseKind' }
+        host: { type: string }
+        port: { type: integer }
+        database: { type: string }
+        username: { type: string }
+        useEncryption: { type: boolean }
+        createdAtUtc: { type: string, format: date-time }
+        updatedAtUtc: { type: string, format: date-time }
+    ConnectionTestResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Succeeded, CredentialsRejected, Unreachable, CredentialsUnreadable, Failed]

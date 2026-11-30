@@ -7,6 +7,8 @@ namespace QueryAI.Api.IntegrationTests.Auth;
 
 public sealed class SessionTests(PostgresFixture postgres) : IntegrationTestBase(postgres)
 {
+    private const string NewPassword = "Account-New-Pass-123";
+
     [Fact]
     public async Task Me_requires_authentication()
     {
@@ -17,41 +19,46 @@ public sealed class SessionTests(PostgresFixture postgres) : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Must_change_password_blocks_protected_routes_until_changed()
+    public async Task Account_creation_starts_a_session()
     {
-        var client = Factory.CreateApiClient();
-        (await LoginAsync(client, QueryAIWebApplicationFactory.AdminEmail, QueryAIWebApplicationFactory.AdminPassword)).EnsureSuccessStatusCode();
+        var client = await CreateAccountClientAsync();
 
-        (await client.GetAsync("/api/auth/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
-        var blocked = await client.GetAsync("/api/users", Ct);
-        blocked.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await ReadProblemCodeAsync(blocked)).ShouldBe("password_change_required");
+        var me = await ReadJsonAsync(await client.GetAsync("/api/auth/me", Ct));
+
+        me.GetProperty("email").GetString().ShouldBe(QueryAIWebApplicationFactory.AccountEmail);
+    }
+
+    [Fact]
+    public async Task Change_password_validates_and_keeps_the_session()
+    {
+        var client = await CreateAccountClientAsync();
 
         var wrongCurrent = await client.PostAsJsonAsync("/api/auth/change-password",
-            new { currentPassword = "Not-The-Password-1", newPassword = "New-Admin-Pass-123" }, Json, Ct);
+            new { currentPassword = "Not-The-Password-1", newPassword = NewPassword }, Json, Ct);
         wrongCurrent.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await ReadProblemCodeAsync(wrongCurrent)).ShouldBe("invalid_current_password");
 
         var same = await client.PostAsJsonAsync("/api/auth/change-password",
-            new { currentPassword = QueryAIWebApplicationFactory.AdminPassword, newPassword = QueryAIWebApplicationFactory.AdminPassword }, Json, Ct);
+            new { currentPassword = QueryAIWebApplicationFactory.AccountPassword, newPassword = QueryAIWebApplicationFactory.AccountPassword }, Json, Ct);
         (await ReadProblemCodeAsync(same)).ShouldBe("same_password");
 
-        var tooShort = await client.PostAsJsonAsync("/api/auth/change-password",
-            new { currentPassword = QueryAIWebApplicationFactory.AdminPassword, newPassword = "short" }, Json, Ct);
-        tooShort.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var empty = await client.PostAsJsonAsync("/api/auth/change-password",
+            new { currentPassword = QueryAIWebApplicationFactory.AccountPassword, newPassword = "" }, Json, Ct);
+        empty.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var changed = await client.PostAsJsonAsync("/api/auth/change-password",
-            new { currentPassword = QueryAIWebApplicationFactory.AdminPassword, newPassword = "New-Admin-Pass-123" }, Json, Ct);
+            new { currentPassword = QueryAIWebApplicationFactory.AccountPassword, newPassword = NewPassword }, Json, Ct);
         changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        (await client.GetAsync("/api/users", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await ReadJsonAsync(await client.GetAsync("/api/auth/me", Ct))).GetProperty("mustChangePassword").GetBoolean().ShouldBeFalse();
+        (await client.GetAsync("/api/auth/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await LoginAsync(Factory.CreateApiClient(), QueryAIWebApplicationFactory.AccountEmail, NewPassword))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task Logout_ends_the_session()
     {
-        var client = await CreateAdminClientAsync();
+        var client = await CreateAccountClientAsync();
 
         (await client.PostAsync("/api/auth/logout", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
@@ -61,7 +68,7 @@ public sealed class SessionTests(PostgresFixture postgres) : IntegrationTestBase
     [Fact]
     public async Task Rotated_security_stamp_invalidates_existing_cookie()
     {
-        var client = await CreateAdminClientAsync();
+        var client = await CreateAccountClientAsync();
         (await client.GetAsync("/api/auth/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         await using (var connection = new NpgsqlConnection(Factory.ConnectionString))

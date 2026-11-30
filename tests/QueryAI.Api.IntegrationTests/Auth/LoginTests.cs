@@ -6,16 +6,23 @@ namespace QueryAI.Api.IntegrationTests.Auth;
 
 public sealed class LoginTests(PostgresFixture postgres) : IntegrationTestBase(postgres)
 {
-    [Fact]
-    public async Task Valid_login_returns_user_and_secure_session_cookie()
+    public override async ValueTask InitializeAsync()
     {
-        var response = await LoginAsync(Factory.CreateApiClient(), QueryAIWebApplicationFactory.AdminEmail, QueryAIWebApplicationFactory.AdminPassword);
+        await base.InitializeAsync();
+        await EnsureAccountAsync();
+    }
+
+    [Fact]
+    public async Task Valid_login_returns_account_and_secure_session_cookie()
+    {
+        var response = await LoginAsync(Factory.CreateApiClient(), QueryAIWebApplicationFactory.AccountEmail, QueryAIWebApplicationFactory.AccountPassword);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await ReadJsonAsync(response);
-        body.GetProperty("email").GetString().ShouldBe(QueryAIWebApplicationFactory.AdminEmail);
-        body.GetProperty("role").GetString().ShouldBe("Admin");
-        body.GetProperty("mustChangePassword").GetBoolean().ShouldBeTrue();
+        body.GetProperty("email").GetString().ShouldBe(QueryAIWebApplicationFactory.AccountEmail);
+        body.GetProperty("name").GetString().ShouldBe(QueryAIWebApplicationFactory.AccountName);
+        body.TryGetProperty("role", out _).ShouldBeFalse();
+        body.TryGetProperty("mustChangePassword", out _).ShouldBeFalse();
 
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("queryai.session=", StringComparison.Ordinal));
         cookie.ShouldContain("httponly", Case.Insensitive);
@@ -27,7 +34,7 @@ public sealed class LoginTests(PostgresFixture postgres) : IntegrationTestBase(p
     {
         var client = Factory.CreateApiClient();
 
-        var wrong = await LoginAsync(client, QueryAIWebApplicationFactory.AdminEmail, "Wrong-Password-123");
+        var wrong = await LoginAsync(client, QueryAIWebApplicationFactory.AccountEmail, "Wrong-Password-123");
         var unknown = await LoginAsync(client, "nobody@queryai.test", "Wrong-Password-123");
 
         wrong.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -46,15 +53,15 @@ public sealed class LoginTests(PostgresFixture postgres) : IntegrationTestBase(p
         var client = Factory.CreateApiClient();
         for (var i = 0; i < 4; i++)
         {
-            (await LoginAsync(client, QueryAIWebApplicationFactory.AdminEmail, "Wrong-Password-123")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            (await LoginAsync(client, QueryAIWebApplicationFactory.AccountEmail, "Wrong-Password-123")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
 
-        var locked = await LoginAsync(client, QueryAIWebApplicationFactory.AdminEmail, "Wrong-Password-123");
+        var locked = await LoginAsync(client, QueryAIWebApplicationFactory.AccountEmail, "Wrong-Password-123");
         locked.StatusCode.ShouldBe((HttpStatusCode)423);
         (await ReadProblemCodeAsync(locked)).ShouldBe("account_locked");
         locked.Headers.RetryAfter.ShouldNotBeNull();
 
-        var correctButLocked = await LoginAsync(client, QueryAIWebApplicationFactory.AdminEmail, QueryAIWebApplicationFactory.AdminPassword);
+        var correctButLocked = await LoginAsync(client, QueryAIWebApplicationFactory.AccountEmail, QueryAIWebApplicationFactory.AccountPassword);
         correctButLocked.StatusCode.ShouldBe((HttpStatusCode)423);
     }
 
@@ -64,7 +71,7 @@ public sealed class LoginTests(PostgresFixture postgres) : IntegrationTestBase(p
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/auth/login",
-            new { email = QueryAIWebApplicationFactory.AdminEmail, password = QueryAIWebApplicationFactory.AdminPassword }, Json, Ct);
+            new { email = QueryAIWebApplicationFactory.AccountEmail, password = QueryAIWebApplicationFactory.AccountPassword }, Json, Ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

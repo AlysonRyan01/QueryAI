@@ -7,8 +7,6 @@ internal static class ValidationRules
 {
     public static IRuleBuilderOptions<T, string> PasswordPolicy<T>(this IRuleBuilder<T, string> rule) =>
         rule.NotEmpty().WithMessage("Informe a senha.")
-            .MinimumLength(Domain.Users.Policies.PasswordPolicy.MinLength)
-            .WithMessage($"A senha deve ter no mínimo {Domain.Users.Policies.PasswordPolicy.MinLength} caracteres.")
             .MaximumLength(Domain.Users.Policies.PasswordPolicy.MaxLength)
             .WithMessage($"A senha deve ter no máximo {Domain.Users.Policies.PasswordPolicy.MaxLength} caracteres.");
 

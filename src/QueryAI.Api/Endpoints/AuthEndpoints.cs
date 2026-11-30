@@ -7,7 +7,6 @@ using QueryAI.Api.Setup;
 using QueryAI.Application.Auth.Dtos;
 using QueryAI.Application.Auth.Requests;
 using QueryAI.Application.Auth.Services;
-using QueryAI.Domain.Common.Errors;
 
 namespace QueryAI.Api.Endpoints;
 
@@ -28,18 +27,18 @@ internal static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/logout", LogoutAsync)
-            .RequireAuthorization(AuthorizationSetup.AllowPendingPasswordChange)
+            .RequireAuthorization()
             .WithName("Logout")
             .Produces(StatusCodes.Status204NoContent);
 
         group.MapGet("/me", GetMeAsync)
-            .RequireAuthorization(AuthorizationSetup.AllowPendingPasswordChange)
+            .RequireAuthorization()
             .WithName("GetCurrentUser")
             .Produces<CurrentUserDto>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/change-password", ChangePasswordAsync)
-            .RequireAuthorization(AuthorizationSetup.AllowPendingPasswordChange)
+            .RequireAuthorization()
             .WithName("ChangePassword")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -56,10 +55,9 @@ internal static class AuthEndpoints
         IHostEnvironment environment,
         CancellationToken cancellationToken)
     {
-        if (!httpContext.Request.IsHttps && !AuthenticationSetup.AllowsInsecureHttp(security.Value, environment))
+        if (AuthenticationSetup.HttpsRequiredError(httpContext, security.Value, environment) is { } httpsRequired)
         {
-            return Error.Validation("https_required", "Esta instância exige HTTPS. Acesse pelo endereço seguro.")
-                .ToProblem(httpContext);
+            return httpsRequired.ToProblem(httpContext);
         }
 
         var result = await auth.LoginAsync(request, cancellationToken);
@@ -68,7 +66,7 @@ internal static class AuthEndpoints
             return result.Error.ToProblem(httpContext);
         }
 
-        await SignInAsync(httpContext, result.Value);
+        await httpContext.SignInSessionAsync(result.Value);
         return TypedResults.Ok(result.Value.User);
     }
 
@@ -110,13 +108,7 @@ internal static class AuthEndpoints
             return result.Error.ToProblem(httpContext);
         }
 
-        await SignInAsync(httpContext, result.Value);
+        await httpContext.SignInSessionAsync(result.Value);
         return TypedResults.NoContent();
     }
-
-    private static Task SignInAsync(HttpContext httpContext, AuthenticatedSession session) =>
-        httpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            SessionClaims.CreatePrincipal(session.User, session.SecurityStamp),
-            new AuthenticationProperties { IsPersistent = false, AllowRefresh = true });
 }

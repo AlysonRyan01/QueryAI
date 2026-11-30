@@ -9,33 +9,24 @@ public sealed class SecretLeakTests(PostgresFixture postgres) : IntegrationTestB
     [Fact]
     public async Task Passwords_hashes_and_db_secrets_never_leak()
     {
-        const string adminNew = "Admin-Secret-Changed-77";
-        const string userTemp = "User-Temporary-Secret-88";
-        const string userReset = "User-Reset-Secret-99";
+        const string changed = "Account-Secret-Changed-77";
+        const string wrong = "Wrong-Secret-Attempt-1";
+        const string rejected = "Second-Account-Secret-88";
         var responses = new List<string>();
 
-        var admin = Factory.CreateApiClient();
-        var r1 = await LoginAsync(admin, QueryAIWebApplicationFactory.AdminEmail, QueryAIWebApplicationFactory.AdminPassword);
-        responses.Add(await r1.Content.ReadAsStringAsync(Ct));
-        responses.Add(await (await LoginAsync(Factory.CreateApiClient(), QueryAIWebApplicationFactory.AdminEmail, "Wrong-Secret-Attempt-1")).Content.ReadAsStringAsync(Ct));
-        responses.Add(await (await admin.PostAsJsonAsync("/api/auth/change-password",
-            new { currentPassword = QueryAIWebApplicationFactory.AdminPassword, newPassword = adminNew }, Json, Ct)).Content.ReadAsStringAsync(Ct));
+        var client = Factory.CreateApiClient();
+        responses.Add(await (await CreateAccountAsync(client)).Content.ReadAsStringAsync(Ct));
+        responses.Add(await (await CreateAccountAsync(Factory.CreateApiClient(), email: "outra@queryai.test", password: rejected)).Content.ReadAsStringAsync(Ct));
+        responses.Add(await (await LoginAsync(Factory.CreateApiClient(), QueryAIWebApplicationFactory.AccountEmail, wrong)).Content.ReadAsStringAsync(Ct));
+        responses.Add(await (await client.PostAsJsonAsync("/api/auth/change-password",
+            new { currentPassword = QueryAIWebApplicationFactory.AccountPassword, newPassword = changed }, Json, Ct)).Content.ReadAsStringAsync(Ct));
+        responses.Add(await (await LoginAsync(Factory.CreateApiClient(), QueryAIWebApplicationFactory.AccountEmail, changed)).Content.ReadAsStringAsync(Ct));
+        responses.Add(await (await client.GetAsync("/api/auth/me", Ct)).Content.ReadAsStringAsync(Ct));
+        responses.Add(await (await Factory.CreateApiClient().GetAsync("/api/setup/status", Ct)).Content.ReadAsStringAsync(Ct));
 
-        var created = await admin.PostAsJsonAsync("/api/users",
-            new { name = "Segredo Teste", email = "secret@queryai.test", role = "Analyst", temporaryPassword = userTemp }, Json, Ct);
-        responses.Add(await created.Content.ReadAsStringAsync(Ct));
-        var id = (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
-        responses.Add(await (await admin.PostAsJsonAsync($"/api/users/{id}/reset-password", new { temporaryPassword = userReset }, Json, Ct)).Content.ReadAsStringAsync(Ct));
-        responses.Add(await (await admin.GetAsync("/api/users", Ct)).Content.ReadAsStringAsync(Ct));
-        responses.Add(await (await admin.GetAsync($"/api/users/{id}", Ct)).Content.ReadAsStringAsync(Ct));
-
-        var hashes = await ReadHashesAsync();
+        var secrets = new List<string> { QueryAIWebApplicationFactory.AccountPassword, changed, wrong, rejected };
+        secrets.AddRange(await ReadHashesAsync());
         var dbPassword = new NpgsqlConnectionStringBuilder(Postgres.ServerConnectionString).Password;
-        var secrets = new List<string>
-        {
-            QueryAIWebApplicationFactory.AdminPassword, adminNew, userTemp, userReset, "Wrong-Secret-Attempt-1",
-        };
-        secrets.AddRange(hashes);
         if (!string.IsNullOrEmpty(dbPassword))
         {
             secrets.Add(dbPassword);

@@ -30,7 +30,7 @@ function safeRedirect(value) {
 }
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, accountExists, login } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -40,15 +40,16 @@ export default function LoginPage() {
 
   const redirect = safeRedirect(searchParams.get('redirect'));
 
-  if (user) return <Navigate to={user.mustChangePassword ? '/trocar-senha' : redirect} replace />;
+  if (user) return <Navigate to={redirect} replace />;
+  if (accountExists === false) return <Navigate to="/primeiro-acesso" replace />;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const loggedIn = await login(email, password);
-      navigate(loggedIn.mustChangePassword ? '/trocar-senha' : redirect, { replace: true });
+      await login(email, password);
+      navigate(redirect, { replace: true });
     } catch (err) {
       setError(err);
       setPassword('');

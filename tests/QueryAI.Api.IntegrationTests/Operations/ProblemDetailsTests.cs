@@ -15,7 +15,7 @@ public sealed class ProblemDetailsTests(PostgresFixture postgres) : IntegrationT
     public async Task Unhandled_exception_returns_500_problem_without_details()
     {
         var response = await LoginAsync(
-            Factory.CreateApiClient(), QueryAIWebApplicationFactory.AdminEmail, QueryAIWebApplicationFactory.AdminPassword);
+            Factory.CreateApiClient(), QueryAIWebApplicationFactory.AccountEmail, QueryAIWebApplicationFactory.AccountPassword);
 
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");

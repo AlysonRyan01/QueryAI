@@ -1,5 +1,4 @@
 using QueryAI.Domain.Common.Entities;
-using QueryAI.Domain.Users.Enums;
 
 namespace QueryAI.Domain.Users.Entities;
 
@@ -27,12 +26,6 @@ public sealed class User : Entity
 
     public string PasswordHash { get; private set; }
 
-    public Role Role { get; private set; }
-
-    public bool IsActive { get; private set; }
-
-    public bool MustChangePassword { get; private set; }
-
     public int FailedLoginCount { get; private set; }
 
     public DateTimeOffset? LockoutEndUtc { get; private set; }
@@ -45,30 +38,20 @@ public sealed class User : Entity
 
     public DateTimeOffset? LastLoginAtUtc { get; private set; }
 
-    public static User Create(
-        string name,
-        string email,
-        string passwordHash,
-        Role role,
-        bool mustChangePassword,
-        DateTimeOffset now)
+    public static User Create(string name, string email, string passwordHash, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
 
-        var user = new User
+        return new User
         {
             Name = NormalizeName(name),
             Email = NormalizeEmailForStorage(email),
             NormalizedEmail = NormalizeEmail(email),
             PasswordHash = passwordHash,
-            Role = role,
-            IsActive = true,
-            MustChangePassword = mustChangePassword,
             SecurityStamp = Guid.NewGuid(),
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
         };
-        return user;
     }
 
     public static string NormalizeEmail(string email)
@@ -113,61 +96,6 @@ public sealed class User : Entity
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(newPasswordHash);
         PasswordHash = newPasswordHash;
-        MustChangePassword = false;
-        RotateSecurityStamp(now);
-    }
-
-    public void ResetPassword(string temporaryPasswordHash, DateTimeOffset now)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(temporaryPasswordHash);
-        PasswordHash = temporaryPasswordHash;
-        MustChangePassword = true;
-        FailedLoginCount = 0;
-        LockoutEndUtc = null;
-        RotateSecurityStamp(now);
-    }
-
-    public void Rename(string name, DateTimeOffset now)
-    {
-        Name = NormalizeName(name);
-        UpdatedAtUtc = now;
-    }
-
-    public void ChangeRole(Role role, DateTimeOffset now)
-    {
-        if (Role == role)
-        {
-            return;
-        }
-
-        Role = role;
-        RotateSecurityStamp(now);
-    }
-
-    public void Deactivate(DateTimeOffset now)
-    {
-        if (!IsActive)
-        {
-            return;
-        }
-
-        IsActive = false;
-        RotateSecurityStamp(now);
-    }
-
-    public void Activate(DateTimeOffset now)
-    {
-        if (IsActive)
-        {
-            return;
-        }
-
-        IsActive = true;
-        UpdatedAtUtc = now;
-    }
-
-    private void RotateSecurityStamp(DateTimeOffset now)
-    {
         SecurityStamp = Guid.NewGuid();
         UpdatedAtUtc = now;
     }

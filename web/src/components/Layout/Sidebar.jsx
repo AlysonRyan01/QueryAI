@@ -1,7 +1,6 @@
 import { NavLink } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Database, History, LayoutDashboard, MessageSquare, Settings } from 'lucide-react';
-import { useAuth } from '../../app/AuthProvider.jsx';
 import { getApiVersion } from '../../api/auth.js';
 import styles from './Sidebar.module.css';
 
@@ -10,18 +9,15 @@ const NAV_ITEMS = [
   { to: '/conexoes', label: 'Conexões', icon: Database },
   { to: '/chat', label: 'Chat', icon: MessageSquare },
   { to: '/historico', label: 'Histórico', icon: History },
-  { to: '/configuracoes', label: 'Configurações', icon: Settings, adminOnly: true },
+  { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
 export default function Sidebar({ open, onNavigate }) {
-  const { user } = useAuth();
   const { data: apiVersion } = useQuery({
     queryKey: ['api-version'],
     queryFn: ({ signal }) => getApiVersion(signal),
     staleTime: Infinity,
   });
-
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'Admin');
 
   return (
     <aside
@@ -36,7 +32,7 @@ export default function Sidebar({ open, onNavigate }) {
         QueryAI
       </div>
       <nav className={styles.nav} aria-label="Navegação principal">
-        {items.map(({ to, label, icon: Icon, end }) => (
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}

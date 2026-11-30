@@ -6,11 +6,10 @@ public sealed class PasswordPolicyTests
 {
     [Theory]
     [InlineData(0, false)]
-    [InlineData(11, false)]
-    [InlineData(12, true)]
+    [InlineData(1, true)]
     [InlineData(128, true)]
     [InlineData(129, false)]
-    public void Validates_length_between_12_and_128(int length, bool valid)
+    public void Requires_a_password_with_at_most_128_characters(int length, bool valid)
     {
         var result = PasswordPolicy.Validate(new string('x', length));
 

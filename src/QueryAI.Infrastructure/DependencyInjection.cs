@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QueryAI.Application.Abstractions.Databases.Interfaces;
 using QueryAI.Application.Abstractions.Persistence.Interfaces;
 using QueryAI.Application.Abstractions.Security.Interfaces;
 using QueryAI.Domain.Common.Interfaces;
 using QueryAI.Infrastructure.Common.Services;
+using QueryAI.Infrastructure.Databases.Services;
 using QueryAI.Infrastructure.Persistence.Contexts;
 using QueryAI.Infrastructure.Persistence.Repositories;
 using QueryAI.Infrastructure.Persistence.Transactions;
@@ -27,12 +29,16 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IDatabaseConnectionRepository, DatabaseConnectionRepository>();
+        services.AddSingleton<ICredentialProtector, CredentialProtector>();
+        services.AddSingleton<IDatabaseProvider, PostgreSqlDatabaseProvider>();
+        services.AddSingleton<IDatabaseProvider, SqlServerDatabaseProvider>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
         services.AddScoped<ISecurityAuditWriter, SecurityAuditWriter>();
 
         services.AddHostedService<DatabaseMigrator>();
-        services.AddHostedService<InitialAdminSeeder>();
+        services.AddHostedService<AccountResetter>();
 
         return services;
     }

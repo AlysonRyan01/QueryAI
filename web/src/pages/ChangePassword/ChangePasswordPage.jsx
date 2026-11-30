@@ -7,13 +7,10 @@ import Input from '../../components/Input.jsx';
 import ErrorMessage from '../../components/ErrorMessage.jsx';
 import styles from '../Login/LoginPage.module.css';
 
-const MIN_LENGTH = 12;
-
 function validate({ current, next, confirm }) {
   const errors = {};
   if (!current) errors.current = 'Informe a senha atual.';
-  if (next.length < MIN_LENGTH)
-    errors.next = `A nova senha deve ter no mínimo ${MIN_LENGTH} caracteres.`;
+  if (!next) errors.next = 'Informe a nova senha.';
   else if (next.length > 128) errors.next = 'A nova senha deve ter no máximo 128 caracteres.';
   else if (next === current) errors.next = 'A nova senha deve ser diferente da atual.';
   if (confirm !== next) errors.confirm = 'As senhas não conferem.';
@@ -21,7 +18,7 @@ function validate({ current, next, confirm }) {
 }
 
 export default function ChangePasswordPage() {
-  const { user, refresh, logout } = useAuth();
+  const { refresh } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -57,11 +54,7 @@ export default function ChangePasswordPage() {
     <div className={styles.page}>
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
         <h1>Trocar senha</h1>
-        <p className={styles.subtitle}>
-          {user?.mustChangePassword
-            ? 'Por segurança, defina uma nova senha antes de continuar.'
-            : 'Defina uma nova senha para sua conta.'}
-        </p>
+        <p className={styles.subtitle}>Defina uma nova senha para sua conta.</p>
         <ErrorMessage error={error} />
         <Input
           label="Senha atual"
@@ -78,7 +71,6 @@ export default function ChangePasswordPage() {
           value={form.next}
           onChange={update('next')}
           error={fieldErrors.next}
-          hint={`Mínimo de ${MIN_LENGTH} caracteres.`}
         />
         <Input
           label="Confirmar nova senha"
@@ -91,15 +83,9 @@ export default function ChangePasswordPage() {
         <Button type="submit" loading={submitting}>
           Salvar nova senha
         </Button>
-        {user?.mustChangePassword ? (
-          <Button variant="ghost" onClick={logout}>
-            Sair
-          </Button>
-        ) : (
-          <Button variant="ghost" onClick={() => navigate(-1)}>
-            Cancelar
-          </Button>
-        )}
+        <Button variant="ghost" onClick={() => navigate(-1)}>
+          Cancelar
+        </Button>
       </form>
     </div>
   );

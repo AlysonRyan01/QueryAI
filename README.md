@@ -4,8 +4,10 @@ Plataforma self-hosted de análise de dados com IA: o usuário pergunta em portu
 gera um SQL seguro (somente leitura), executa no banco conectado e apresenta os resultados em
 tabela, gráfico e explicação.
 
-> **Status**: fundação concluída (instalação, autenticação, usuários e papéis, layout).
-> Conexões com bancos, agente de IA e chat chegam nas próximas etapas. Veja `specs/`.
+> **Status**: fundação concluída (instalação, conta única com primeiro acesso pela interface,
+> autenticação, layout) e conexões com bancos PostgreSQL e SQL Server (cadastro, teste, edição e
+> remoção). Leitura da estrutura dos bancos, agente de IA e chat chegam nas próximas etapas. Veja
+> `specs/`.
 
 ## Arquitetura
 
@@ -32,9 +34,12 @@ tabela, gráfico e explicação.
 Veja **[docs/installation.md](docs/installation.md)**. Resumo:
 
 ```bash
-cp .env.example .env   # preencha POSTGRES_PASSWORD, QUERYAI_ADMIN_EMAIL e QUERYAI_ADMIN_PASSWORD
+cp .env.example .env   # preencha POSTGRES_PASSWORD e QUERYAI_ENCRYPTION_KEY
 docker compose up -d
 ```
+
+Cada instância tem **um único usuário**. No primeiro acesso, a aplicação web mostra a página de
+criação de conta; depois de criada, ela deixa de existir e o acesso passa a ser pelo login.
 
 ## Desenvolvimento
 
@@ -47,7 +52,7 @@ cp .env.example .env    # preencha os valores obrigatórios
 docker compose up -d db
 
 # API em http://localhost:5080 (Development: HTTP permitido, docs em /scalar)
-export POSTGRES_HOST=localhost POSTGRES_PASSWORD=... QUERYAI_ADMIN_EMAIL=... QUERYAI_ADMIN_PASSWORD=...
+export POSTGRES_HOST=localhost POSTGRES_PASSWORD=... QUERYAI_ENCRYPTION_KEY=...
 dotnet run --project src/QueryAI.Api
 
 # Web em http://localhost:5173 (proxy de /api para a API)
@@ -72,3 +77,8 @@ cd web && npm test && npm run lint
 Os testes de integração sobem um PostgreSQL com Testcontainers. Para usar um servidor existente,
 defina `QUERYAI_TEST_POSTGRES` com uma connection string de superusuário, por exemplo
 `Host=localhost;Username=postgres;Password=postgres`.
+
+Parte dos testes usa também um SQL Server, igualmente iniciado com Testcontainers (imagem somente
+amd64, cerca de 2 GB de RAM). Para usar um servidor existente, defina `QUERYAI_TEST_SQLSERVER` com
+uma connection string de administrador, por exemplo
+`Server=localhost,1433;User Id=sa;Password=...;TrustServerCertificate=true`.

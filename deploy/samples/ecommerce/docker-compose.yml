@@ -1,0 +1,31 @@
+name: queryai-ecommerce
+
+services:
+  ecommerce-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: loja_admin
+      POSTGRES_DB: ecommerce
+      POSTGRES_PASSWORD: ${ECOMMERCE_ADMIN_PASSWORD:?Defina ECOMMERCE_ADMIN_PASSWORD no arquivo .env}
+      ECOMMERCE_READER_PASSWORD: ${ECOMMERCE_READER_PASSWORD:?Defina ECOMMERCE_READER_PASSWORD no arquivo .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ecommerce-data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U loja_admin -d ecommerce"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [default, queryai]
+
+volumes:
+  ecommerce-data:
+
+networks:
+  default:
+  queryai:
+    name: queryai_queryai
+    external: true

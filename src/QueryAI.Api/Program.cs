@@ -52,7 +52,8 @@ try
     app.MapQueryAIHealthChecks();
     app.MapVersionEndpoints();
     app.MapAuthEndpoints();
-    app.MapUserEndpoints();
+    app.MapSetupEndpoints();
+    app.MapConnectionEndpoints();
     app.MapQueryAIApiDocs();
 
     await app.RunAsync();
@@ -61,7 +62,7 @@ try
 catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "QueryAI API failed to start");
-    return 1;
+    throw;
 }
 finally
 {

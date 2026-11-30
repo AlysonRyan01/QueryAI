@@ -1,10 +1,49 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 2.2.0 → 2.3.0
-Bump rationale: MINOR — Principle III expanded: folder-per-artifact-type inside each context.
+Version change: 4.0.0 → 4.1.0
+Bump rationale: MINOR — Principle I gains one narrowly defined exception, catalog reading, so the
+database structure can be read before the SQL validation pipeline exists. Everything compliant
+with 4.0.0 remains compliant.
 
-Changes in 2.3.0:
+Changes in 4.1.0:
+  - I: "sem exceções nem atalhos" → fixed catalog statements shipped in the provider code MAY run
+    outside the validation pipeline under cumulative conditions (no user or AI SQL, no table data,
+    read-only session, timeout, logging, automated tests). User and AI queries are unaffected.
+  - Quality gate 3 now cites that single exception.
+
+History (4.0.0): MAJOR — SQL Server is no longer a mandatory supported database: the MVP queries
+PostgreSQL only, which removes MUST requirements previously imposed on every plan.
+  Changes in 4.0.0:
+  - IV: "provedores iniciais PostgreSQL e SQL Server" → PostgreSQL is the only queryable database
+    in the MVP; SQL Server is post-MVP. The connection registration and test already delivered for
+    SQL Server MAY remain, with no introspection or query execution.
+  - V: real-container integration tests are required for each capability a database offers
+    (was: PostgreSQL and SQL Server covering introspection, execution, timeout and row limit).
+  - Restrições: external queries use Dapper over Npgsql in the MVP (was: Npgsql and
+    Microsoft.Data.SqlClient).
+
+Templates reviewed for 4.0.0 (read the constitution at runtime, not modified): plan, spec and
+tasks templates — compatible.
+
+Follow-up for 4.0.0:
+  - README.md, docs/installation.md and specs/002-database-connections keep describing SQL Server
+    connections, which remain valid under this version.
+
+History (3.0.0): MAJOR — Principle VI redefined: the instance is single-user; users/roles and
+per-connection permissions are removed, and the account is created through the web app.
+  Changes in 3.0.0:
+  - VI: "usuários e papéis + permissões por conexão" → exactly one account per instance, created
+    by the web app's first-access page while no account exists; no roles, no user management, no
+    per-connection permissions; operator recovery by resetting the account via configuration.
+  - II: tool scope is now "conta da instância + conexões ativas" (was "usuário atual + conexões
+    permitidas").
+  - IV: AI model changes no longer restricted to admins (there is only one account).
+  - IX: AI usage/quotas per instance (per-user quotas removed).
+  - VIII: correlation by UserId kept (identifies the account in logs).
+
+History (2.3.0): MINOR — Principle III expanded: folder-per-artifact-type inside each context.
+  Changes in 2.3.0:
   - III: Domain/Application/Infrastructure contexts split files into standard type folders
     (Entities, Services, Requests, Validations, Dtos, ...); Api organized by type; namespaces
     follow folders.
@@ -70,7 +109,7 @@ Deferred TODOs: none
 ### I. Execução de SQL Segura por Padrão (INEGOCIÁVEL)
 
 Toda consulta executada em um banco de dados externo MUST passar pelo pipeline de validação da
-aplicação, sem exceções nem atalhos.
+aplicação, sem atalhos. A única exceção é a leitura de catálogo definida ao final deste princípio.
 
 - Somente consultas de leitura são permitidas. Comandos DML/DDL/DCL e equivalentes (`INSERT`,
   `UPDATE`, `DELETE`, `MERGE`, `DROP`, `ALTER`, `CREATE`, `TRUNCATE`, `GRANT`, `REVOKE`, `EXEC`,
@@ -85,6 +124,13 @@ aplicação, sem exceções nem atalhos.
   referências fora do escopo autorizado invalidam a consulta.
 - Toda consulta executada MUST ser registrada (SQL final, usuário, conexão, duração, linhas,
   resultado da validação).
+- **Exceção única, leitura de catálogo**: para conhecer a estrutura do banco, consultas de
+  catálogo PODEM ser executadas fora do pipeline de validação somente se todas as condições valerem:
+  são instruções fixas escritas no código do provedor; não recebem nem concatenam SQL de usuário ou
+  de IA; leem apenas informações sobre a estrutura, nunca dados das tabelas; rodam em sessão ou
+  transação somente leitura, com timeout; cada leitura é registrada (conexão, usuário, duração,
+  quantidade de itens e resultado); e são cobertas por testes automatizados. Qualquer outra
+  instrução, inclusive as geradas para o usuário ou pela IA, MUST passar pelo pipeline.
 
 **Rationale**: o produto executa SQL gerado por um modelo não determinístico em bancos de clientes.
 Um único comando destrutivo ou vazamento de dados compromete a confiança no produto inteiro.
@@ -96,8 +142,8 @@ por ferramentas (tool calling) expostas pelo backend.
 
 - O modelo MUST NOT receber strings de conexão, credenciais, hosts ou qualquer segredo.
 - Ferramentas disponíveis ao agente (ex.: consultar metadados, validar SQL, executar consulta
-  autorizada) MUST ter contratos tipados, entradas validadas e operar no escopo do usuário atual
-  e das conexões que ele tem permissão para acessar.
+  autorizada) MUST ter contratos tipados, entradas validadas e operar apenas sobre as conexões
+  ativas da instância e dentro do escopo autorizado de cada uma.
 - Saídas da IA consumidas pelo sistema (SQL proposto, tipo de gráfico, explicação) MUST usar
   Structured Outputs com schema validado; respostas fora do schema são tratadas como erro.
 - O ciclo de autocorreção de consultas MUST ter número máximo de tentativas configurável.
@@ -151,15 +197,18 @@ de seguir; um tipo por arquivo facilita localizar código e revisar mudanças.
 Novos bancos de dados e novos provedores de IA MUST poder ser adicionados implementando
 abstrações, sem alterar o núcleo da aplicação.
 
-- Cada banco suportado (inicialmente PostgreSQL e SQL Server) MUST ser implementado como um
-  provedor que encapsula: conexão, introspecção de schema, dialeto SQL, validação sintática e
-  aplicação de limites.
+- Cada banco suportado MUST ser implementado como um provedor que encapsula: conexão,
+  introspecção de schema, dialeto SQL, validação sintática e aplicação de limites.
+- No MVP, o único banco consultável é o PostgreSQL. Specs, planos e tarefas MUST NOT incluir
+  introspecção, validação ou execução de consultas para outros bancos.
+- SQL Server fica para depois do MVP. O cadastro e o teste de conexão já entregues PODEM
+  permanecer, sem introspecção nem execução de consultas.
 - O acesso ao modelo de IA MUST ocorrer por uma abstração própria; OpenRouter é a implementação
   inicial, não um acoplamento do domínio.
 - O modelo de IA do OpenRouter MUST ser selecionável pelo frontend, sem rebuild ou redeploy: o
   identificador do modelo (ex.: `anthropic/claude-sonnet-4`) é configuração persistida no banco da
-  aplicação, nunca fixado no código. Apenas usuários com permissão administrativa podem alterar
-  os modelos disponíveis e o modelo padrão da instância.
+  aplicação, nunca fixado no código. A conta da instância altera os modelos disponíveis e o modelo
+  padrão pela interface.
 - O backend MUST validar o modelo escolhido (existência no OpenRouter e suporte a Tool Calling e
   Structured Outputs) antes de aceitá-lo, e MUST registrar em cada conversa/consulta qual modelo
   foi usado.
@@ -176,8 +225,9 @@ Nenhuma funcionalidade é considerada concluída sem testes automatizados corres
 - Testes unitários MUST cobrir regras de domínio, casos de uso e, obrigatoriamente, o validador de
   SQL com casos maliciosos e de borda (comentários, statements múltiplos, CTEs com escrita,
   funções perigosas, variações de caixa e encoding).
-- Testes de integração MUST usar bancos reais em contêiner (ex.: Testcontainers) para PostgreSQL e
-  SQL Server, cobrindo introspecção, execução, timeout e limite de linhas.
+- Testes de integração MUST usar bancos reais em contêiner (ex.: Testcontainers) para cada banco
+  suportado, cobrindo todas as capacidades que ele oferece. No PostgreSQL isso inclui
+  introspecção, execução, timeout e limite de linhas.
 - Chamadas ao provedor de IA MUST ser substituíveis por dublês determinísticos nos testes; testes
   automatizados MUST NOT depender de chamadas reais pagas.
 - Correções de bugs MUST incluir um teste que reproduz o problema.
@@ -185,16 +235,20 @@ Nenhuma funcionalidade é considerada concluída sem testes automatizados corres
 **Rationale**: a segurança e a correção do pipeline só são confiáveis se verificadas
 continuamente e de forma reproduzível.
 
-### VI. Implantação Self-Hosted Single-Tenant e Proteção de Segredos
+### VI. Implantação Self-Hosted de Usuário Único e Proteção de Segredos
 
 O QueryAI é distribuído como servidor self-hosted: cada cliente executa sua própria instância, em
-sua própria infraestrutura, atendendo a uma única organização (single-tenant).
+sua própria infraestrutura, usada por uma única pessoa (usuário único).
 
 - A aplicação MUST NOT implementar multi-tenancy (sem `TenantId`, sem particionamento por
-  organização); a instância inteira pertence a um único cliente.
-- Dentro da instância, o acesso MUST ser controlado por usuários e papéis (ex.: `Admin`,
-  `Analyst`) e por permissões por conexão: um usuário só consulta conexões e objetos que lhe foram
-  concedidos, com autorização por políticas explícitas.
+  organização) nem multiusuário: não há cadastro de usuários, papéis ou permissões por conexão.
+- A instância MUST ter no máximo uma conta. Enquanto ela não existir, a aplicação web MUST exibir
+  a página de criação de conta; depois de criada, o backend MUST recusar qualquer nova criação,
+  inclusive em requisições simultâneas (garantia no banco, não só no código).
+- Todas as operações, exceto criação de conta (enquanto não houver conta), consulta de existência
+  da conta, login, health checks e versão, MUST exigir a conta autenticada.
+- A recuperação de acesso MUST ser feita pelo operador, por configuração explícita que redefine a
+  conta na inicialização; não há recuperação por e-mail.
 - Credenciais de bancos externos MUST ser criptografadas em repouso com chave fornecida pelo
   operador da instância, nunca registradas em log, nunca retornadas pela API e descriptografadas
   apenas no momento da conexão.
@@ -236,11 +290,10 @@ são controláveis se medidos.
 
 ### IX. Controle de Custos e Limites de Uso da IA
 
-- Todo uso de IA MUST ser contabilizado por usuário e por instância (tokens de entrada/saída, custo
-  estimado, modelo).
-- O sistema MUST aplicar limites configuráveis (rate limit por usuário, cota por usuário e cota global
-  da instância, máximo de
-  iterações de ferramentas por pergunta, máximo de tokens por requisição).
+- Todo uso de IA MUST ser contabilizado por instância e por conversa (tokens de entrada/saída,
+  custo estimado, modelo).
+- O sistema MUST aplicar limites configuráveis (rate limit, cota da instância, máximo de iterações
+  de ferramentas por pergunta, máximo de tokens por requisição).
 - O contexto enviado ao modelo MUST ser seletivo: apenas o subconjunto relevante do schema e do
   histórico, nunca o schema completo de forma indiscriminada nem dados brutos de resultado além do
   necessário para a explicação.
@@ -266,7 +319,7 @@ arquitetura e a qualidade.
 - **Backend**: C# / .NET 10, ASP.NET Core Web API, projetos `Domain`, `Application`,
   `Infrastructure`, `Api` e projetos de teste correspondentes.
 - **Persistência da aplicação**: PostgreSQL com Entity Framework Core e migrations versionadas.
-- **Consultas em bancos externos**: Dapper sobre os drivers nativos (Npgsql, Microsoft.Data.SqlClient).
+- **Consultas em bancos externos**: Dapper sobre o driver nativo (no MVP, Npgsql).
   EF Core MUST NOT ser usado para executar SQL dinâmico em bancos de clientes.
 - **Cache e auxiliares**: Redis, somente quando houver necessidade justificada.
 - **IA**: OpenRouter via abstração própria, com Tool Calling e Structured Outputs; modelo
@@ -292,7 +345,8 @@ arquitetura e a qualidade.
 - Gates obrigatórios antes de considerar uma feature concluída:
   1. Build sem erros e sem novos warnings relevantes (nullable reference types habilitado).
   2. Todos os testes unitários e de integração passando.
-  3. Nenhuma rota de execução de SQL que contorne o pipeline de validação (Princípio I).
+  3. Nenhuma rota de execução de SQL que contorne o pipeline de validação, salvo a leitura de
+     catálogo do Princípio I.
   4. Nenhum segredo ou credencial em código, log ou resposta de API (Princípio VI).
   5. Documentação OpenAPI atualizada para endpoints novos ou alterados.
 - Mudanças que afetam o validador de SQL, o controle de acesso ou o manuseio de credenciais
@@ -315,4 +369,4 @@ projeto. Em caso de conflito, a constituição vence até ser formalmente emenda
   justificativa e alternativa mais simples rejeitada. Os Princípios I e II não admitem exceção.
 - **Revisão periódica**: a constituição SHOULD ser revisada ao final de cada marco do roadmap.
 
-**Version**: 2.3.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-17
+**Version**: 4.1.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-30
