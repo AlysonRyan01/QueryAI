@@ -13,6 +13,9 @@ internal sealed class QuestionRecordRepository(AppDbContext db) : IQuestionRecor
     public Task<QuestionRecord?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         db.QuestionRecords.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
+    public Task<QuestionRecord?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        db.QuestionRecords.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
     public Task<int> CountCalledSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
         CalledSince(since).CountAsync(cancellationToken);
 

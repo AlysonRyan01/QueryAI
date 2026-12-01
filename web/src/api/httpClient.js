@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-const NETWORK_ERROR = {
+export const NETWORK_ERROR = {
   status: 0,
   code: 'network_error',
   title: 'Não foi possível conectar ao servidor. Verifique sua conexão.',
@@ -44,24 +44,28 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
 
   if (response.status === 204) return null;
 
+  if (!response.ok) throw await apiErrorFrom(response);
+
+  return readJson(response);
+}
+
+async function readJson(response) {
   const contentType = response.headers.get('content-type') ?? '';
-  const isJson = contentType.includes('json');
-  const payload = isJson ? await response.json().catch(() => null) : null;
+  return contentType.includes('json') ? response.json().catch(() => null) : null;
+}
 
-  if (!response.ok) {
-    throw new ApiError({
-      status: response.status,
-      code: payload?.code ?? `http_${response.status}`,
-      title: payload?.title ?? 'Ocorreu um erro inesperado.',
-      detail: payload?.detail,
-      traceId: payload?.traceId,
-      errors: payload?.errors,
-      retryAfterSeconds:
-        payload?.retryAfterSeconds ?? parseRetryAfter(response.headers.get('retry-after')),
-    });
-  }
-
-  return payload;
+export async function apiErrorFrom(response) {
+  const payload = await readJson(response);
+  return new ApiError({
+    status: response.status,
+    code: payload?.code ?? `http_${response.status}`,
+    title: payload?.title ?? 'Ocorreu um erro inesperado.',
+    detail: payload?.detail,
+    traceId: payload?.traceId,
+    errors: payload?.errors,
+    retryAfterSeconds:
+      payload?.retryAfterSeconds ?? parseRetryAfter(response.headers.get('retry-after')),
+  });
 }
 
 function parseRetryAfter(value) {

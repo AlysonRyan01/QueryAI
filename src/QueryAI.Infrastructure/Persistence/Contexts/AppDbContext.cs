@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QueryAI.Domain.AiModels.Entities;
 using QueryAI.Domain.Auditing.Entities;
 using QueryAI.Domain.Connections.Entities;
+using QueryAI.Domain.Conversations.Entities;
 using QueryAI.Domain.Querying.Entities;
 using QueryAI.Domain.Questions.Entities;
 using QueryAI.Domain.Structures.Entities;
@@ -25,6 +26,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<AiModel> AiModels => Set<AiModel>();
 
     public DbSet<QuestionRecord> QuestionRecords => Set<QuestionRecord>();
+
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<ConversationExchange> ConversationExchanges => Set<ConversationExchange>();
+
+    public DbSet<ChatSettings> ChatSettings => Set<ChatSettings>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

@@ -17,9 +17,11 @@ public sealed record QuestionResultDto(
     int OutputTokens,
     decimal Cost,
     long DurationMs,
-    DateTimeOffset? RetryAtUtc)
+    DateTimeOffset? RetryAtUtc,
+    bool OffTopic = false)
 {
-    public static QuestionResultDto From(QuestionRecord record, DateTimeOffset? retryAtUtc = null)
+    public static QuestionResultDto From(
+        QuestionRecord record, DateTimeOffset? retryAtUtc = null, bool offTopic = false)
     {
         ArgumentNullException.ThrowIfNull(record);
         var message = record.FailureCode is { } code
@@ -40,6 +42,7 @@ public sealed record QuestionResultDto(
             record.OutputTokens,
             record.Cost,
             record.DurationMs ?? 0,
-            retryAtUtc);
+            retryAtUtc,
+            offTopic);
     }
 }

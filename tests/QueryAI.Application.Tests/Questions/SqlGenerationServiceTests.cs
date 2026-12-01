@@ -274,6 +274,53 @@ public sealed class SqlGenerationServiceTests
         _chat.Requests.ShouldAllBe(r => r.ResponseSchema == null);
     }
 
+    private Task<GenerationResult> GenerateInChatAsync() =>
+        new SqlGenerationService(_chat, _limits).GenerateAsync(
+            new GenerationInput(Question, "provedor/modelo", true, Objects, "REGRAS-DO-DIALETO", FromChat: true),
+            _progress,
+            Ct);
+
+    [Fact]
+    public async Task In_the_chat_an_off_topic_message_gets_a_fixed_answer()
+    {
+        _chat.ReplyTables("loja.clientes").ReplyText("pronto")
+            .ReplyText("{\"outcome\":\"off_topic\",\"sql\":null,\"explanation\":\"A capital é Paris.\"}");
+
+        var result = await GenerateInChatAsync();
+
+        result.OffTopic.ShouldBeTrue();
+        result.Outcome.Status.ShouldBe(QuestionStatus.Unanswerable);
+        result.Outcome.Explanation.ShouldBe("Só respondo perguntas sobre os dados desta conexão.");
+        _chat.Requests[2].ResponseSchema!.Schema.ShouldContain("off_topic");
+        _chat.Requests[0].Messages[0].Content!.ShouldContain("none");
+        _chat.Requests[2].Messages[0].Content!.ShouldContain("off_topic");
+    }
+
+    [Fact]
+    public async Task In_the_chat_nothing_described_is_off_topic()
+    {
+        _chat.ReplyTables("none").ReplyText("pronto");
+
+        var result = await GenerateInChatAsync();
+
+        result.OffTopic.ShouldBeTrue();
+        result.Outcome.Explanation.ShouldBe("Só respondo perguntas sobre os dados desta conexão.");
+    }
+
+    [Fact]
+    public async Task Outside_the_chat_off_topic_does_not_exist()
+    {
+        _chat.ReplyTables("loja.clientes").ReplyText("pronto")
+            .ReplyText("{\"outcome\":\"off_topic\",\"sql\":null,\"explanation\":\"x\"}");
+
+        var result = await GenerateAsync();
+
+        result.OffTopic.ShouldBeFalse();
+        result.Outcome.FailureCode.ShouldBe(QuestionFailureCode.UnexpectedFormat);
+        _chat.Requests[2].ResponseSchema!.Schema.ShouldNotContain("off_topic");
+        _chat.Requests[2].Messages[0].Content!.ShouldNotContain("off_topic");
+    }
+
     [Fact]
     public async Task A_provider_failure_keeps_everything_consumed()
     {

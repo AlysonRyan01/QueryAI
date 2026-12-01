@@ -48,6 +48,21 @@
   outline: none;
 }
 
+.shell:has([data-layout='fill']) {
+  height: 100dvh;
+}
+
+.shell:has([data-layout='fill']) .main {
+  min-height: 0;
+}
+
+.content:has(> [data-layout='fill']) {
+  display: flex;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+}
+
 .skip {
   position: absolute;
   left: -999px;

@@ -48,8 +48,15 @@ public sealed partial class QuestionService(
 
     internal TimeSpan Timeout { get; init; } = DefaultTimeout;
 
+    public Task<Result<QuestionResultDto>> AskAsync(
+        Guid connectionId, AskQuestionRequest request, CancellationToken cancellationToken) =>
+        AskAsync(connectionId, request, null, cancellationToken);
+
     public async Task<Result<QuestionResultDto>> AskAsync(
-        Guid connectionId, AskQuestionRequest request, CancellationToken cancellationToken)
+        Guid connectionId,
+        AskQuestionRequest request,
+        QuestionContext? context,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -73,7 +80,8 @@ public sealed partial class QuestionService(
         var question = request.Question!;
         if (!chat.IsConfigured)
         {
-            return await RefuseAsync(connection, question, null, QuestionFailureCode.NotConfigured, cancellationToken);
+            return await RefuseAsync(
+                connection, question, null, QuestionFailureCode.NotConfigured, context, cancellationToken);
         }
 
         var listed = await models.ListAsync(cancellationToken);
@@ -83,7 +91,7 @@ public sealed partial class QuestionService(
         if (model is null)
         {
             var code = request.ModelId is null ? QuestionFailureCode.NoModel : QuestionFailureCode.ModelNotListed;
-            return await RefuseAsync(connection, question, null, code, cancellationToken);
+            return await RefuseAsync(connection, question, null, code, context, cancellationToken);
         }
 
         if (ExecutionScope.CheckStructure(connection) is { } unusable)
@@ -91,25 +99,33 @@ public sealed partial class QuestionService(
             var code = unusable.Code == RejectionCode.StructureNeverRead
                 ? QuestionFailureCode.StructureNeverRead
                 : QuestionFailureCode.StructureOutdated;
-            return await RefuseAsync(connection, question, model, code, cancellationToken);
+            return await RefuseAsync(connection, question, model, code, context, cancellationToken);
         }
 
         var released = ExecutionScope.From(await structures.ListAsync(connection.Id, cancellationToken)).Released;
         if (released.Count == 0)
         {
             return await RefuseAsync(
-                connection, question, model, QuestionFailureCode.NothingReleased, cancellationToken);
+                connection, question, model, QuestionFailureCode.NothingReleased, context, cancellationToken);
         }
 
         if (StructureContext.TableList(question, released).Length > limits.MaxContextCharacters)
         {
             return await RefuseAsync(
-                connection, question, model, QuestionFailureCode.StructureTooLarge, cancellationToken);
+                connection, question, model, QuestionFailureCode.StructureTooLarge, context, cancellationToken);
         }
 
-        var input = new GenerationInput(question, model.ModelId, model.StructuredOutput, released, rules.Text);
+        var input = new GenerationInput(
+            question,
+            model.ModelId,
+            model.StructuredOutput,
+            released,
+            rules.Text,
+            FromChat: context is not null,
+            History: context?.History);
         var (record, limit) = await admission.RunAsync(
             () => AdmitAsync(connection, question, model.ModelId, cancellationToken), cancellationToken);
+        context?.RecordCreated?.Invoke(record.Id);
         if (limit is not null)
         {
             Report(record);
@@ -189,7 +205,7 @@ public sealed partial class QuestionService(
 
         await CompleteAsync(record, result.Outcome, stopwatch.Elapsed);
         return QuestionResultDto.From(
-            record, result.RetryAfter is { } wait ? clock.UtcNow.Add(wait) : null);
+            record, result.RetryAfter is { } wait ? clock.UtcNow.Add(wait) : null, result.OffTopic);
     }
 
     private async Task<QuestionResultDto> RefuseAsync(
@@ -197,12 +213,14 @@ public sealed partial class QuestionService(
         string question,
         AiModel? model,
         QuestionFailureCode code,
+        QuestionContext? context,
         CancellationToken cancellationToken)
     {
         var record = QuestionRecord.Refuse(
             connection.Id, connection.Name, currentUser.UserId, question, model?.ModelId, code, clock.UtcNow);
         records.Add(record);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        context?.RecordCreated?.Invoke(record.Id);
         Report(record);
         return QuestionResultDto.From(record);
     }

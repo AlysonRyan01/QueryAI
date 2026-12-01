@@ -11,6 +11,8 @@ public sealed class QuestionRecord : Entity
     public const int ModelIdMaxLength = 200;
     public const int ExplanationMaxLength = 2_000;
 
+    private bool _explanationAdded;
+
     private QuestionRecord()
     {
         ConnectionName = string.Empty;
@@ -116,6 +118,21 @@ public sealed class QuestionRecord : Entity
         Cost = outcome.Usage.Cost;
         ToolRounds = outcome.ToolRounds;
         DurationMs = (long)duration.TotalMilliseconds;
+    }
+
+    public void AddExplanationUsage(QuestionUsage usage)
+    {
+        ArgumentNullException.ThrowIfNull(usage);
+
+        if (Status != QuestionStatus.Answered || _explanationAdded)
+        {
+            throw new InvalidOperationException("The explanation consumption cannot be added.");
+        }
+
+        _explanationAdded = true;
+        InputTokens += usage.InputTokens;
+        OutputTokens += usage.OutputTokens;
+        Cost += usage.Cost;
     }
 
     private static bool IsConsistent(QuestionOutcome outcome) => outcome.Status switch

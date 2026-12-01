@@ -58,6 +58,8 @@ try
     app.MapQueryEndpoints();
     app.MapQuestionEndpoints();
     app.MapAiEndpoints();
+    app.MapConversationEndpoints();
+    app.MapChatSettingsEndpoints();
     app.MapQueryAIApiDocs();
 
     await app.RunAsync();

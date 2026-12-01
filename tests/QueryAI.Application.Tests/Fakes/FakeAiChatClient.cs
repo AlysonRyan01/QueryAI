@@ -28,6 +28,9 @@ internal sealed class FakeAiChatClient : IAiChatClient
     public FakeAiChatClient ReplySql(string sql) => ReplyText(JsonSerializer.Serialize(
         new { outcome = "sql", sql, explanation = (string?)null }));
 
+    public FakeAiChatClient ReplyExplanation(string explanation) =>
+        ReplyText(JsonSerializer.Serialize(new { explanation }));
+
     public FakeAiChatClient Reply(AiCompletion completion)
     {
         _replies.Enqueue(_ => Task.FromResult(completion));

@@ -18,6 +18,13 @@ public sealed class FakeOpenRouterHandler : HttpMessageHandler
 
     public string Answer { get; set; } = SqlAnswer("SELECT c.nome FROM loja.clientes c ORDER BY c.id");
 
+    public string Explanation { get; set; } = """{"explanation":"Explicação de teste."}""";
+
+    public bool HangExplanation { get; set; }
+
+    public IReadOnlyList<SentRequest> ExplanationRequests =>
+        ChatRequests.Where(r => IsExplanation(r.Body)).ToList();
+
     public string Catalog { get; set; } = """{"data":[]}""";
 
     public HttpStatusCode? FailWith { get; set; }
@@ -43,6 +50,11 @@ public sealed class FakeOpenRouterHandler : HttpMessageHandler
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }
 
+        if (HangExplanation && request.Method == HttpMethod.Post && IsExplanation(body))
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
         if (FailWith is { } status)
         {
             return Response(status, "application/json", """{"error":{"code":0,"message":"DETALHE-DO-PROVEDOR"}}""");
@@ -57,13 +69,28 @@ public sealed class FakeOpenRouterHandler : HttpMessageHandler
         return Response(HttpStatusCode.OK, "text/event-stream", Stream(body));
     }
 
+    public static bool IsExplanation(string body)
+    {
+        using var sent = JsonDocument.Parse(body);
+        if (sent.RootElement.TryGetProperty("tools", out _))
+        {
+            return false;
+        }
+
+        var user = sent.RootElement.GetProperty("messages").EnumerateArray()
+            .First(m => m.GetProperty("role").GetString() == "user")
+            .GetProperty("content").GetString()!;
+        using var content = JsonDocument.Parse(user);
+        return content.RootElement.TryGetProperty("rows", out _);
+    }
+
     private string Stream(string body)
     {
         using var sent = JsonDocument.Parse(body);
         object delta;
         if (!sent.RootElement.TryGetProperty("tools", out _))
         {
-            delta = new { content = Answer };
+            delta = new { content = IsExplanation(body) ? Explanation : Answer };
         }
         else if (sent.RootElement.GetProperty("messages").EnumerateArray()
                  .Any(m => m.GetProperty("role").GetString() == "tool"))

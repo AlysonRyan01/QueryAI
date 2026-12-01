@@ -13,6 +13,9 @@ internal sealed class InMemoryQuestionRecordRepository : IQuestionRecordReposito
     public Task<QuestionRecord?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Records.FirstOrDefault(r => r.Id == id));
 
+    public Task<QuestionRecord?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        GetByIdAsync(id, cancellationToken);
+
     public Task<int> CountCalledSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
         Task.FromResult(CalledSince(since).Count());
 

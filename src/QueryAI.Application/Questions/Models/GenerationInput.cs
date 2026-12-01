@@ -7,4 +7,6 @@ public sealed record GenerationInput(
     string ModelId,
     bool StructuredOutput,
     IReadOnlyList<ScopeObject> Objects,
-    string DialectRules);
+    string DialectRules,
+    bool FromChat = false,
+    IReadOnlyList<PreviousExchange>? History = null);

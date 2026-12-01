@@ -19,7 +19,5 @@ export function answerLink(code, connectionId) {
   return null;
 }
 
-export const PHASE_MESSAGES = {
-  question: 'Consultando a IA...',
-  execution: 'Executando...',
-};
+export const formatMoment = (value) =>
+  new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });

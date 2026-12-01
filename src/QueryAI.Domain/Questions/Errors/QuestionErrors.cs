@@ -7,6 +7,8 @@ public static class QuestionErrors
     public const string TimedOut =
         "A IA demorou demais para responder. Tente de novo ou escolha outro modelo.";
 
+    public const string OffTopic = "Só respondo perguntas sobre os dados desta conexão.";
+
     public const string NothingDescribed =
         "A IA não encontrou na estrutura liberada tabelas que respondam a essa pergunta.";
 

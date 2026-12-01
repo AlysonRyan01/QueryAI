@@ -210,11 +210,27 @@ a duração e a quantidade de linhas. Os resultados e as mensagens de erro do ba
 O texto do comando também aparece nos logs da API: **não escreva senhas nem dados pessoais dentro do
 SQL**.
 
-### Perguntas em português (IA)
+### Chat (perguntas em português)
 
-Na tela **Consultar**, o painel **Perguntar** recebe uma pergunta, a IA escreve o SQL, ele aparece no
-campo de consulta e é executado com as mesmas proteções do SQL escrito por você. Sem chave
+Na aba **Chat**, escolha uma conexão PostgreSQL e converse. A IA escreve o SQL, ele é executado com
+as mesmas proteções do SQL escrito por você, e a resposta traz uma explicação em texto, a tabela
+logo abaixo e o SQL recolhido, tudo de uma vez quando a resposta fica pronta. **Enter** envia e
+**Shift+Enter** quebra a linha. A tela **Consultar** continua para SQL escrito à mão. Sem chave
 configurada, o restante da aplicação funciona normalmente.
+
+**Conversas**
+
+- Complementos como “e só os de São Paulo?” funcionam: a IA recebe as perguntas e os SQL das até 10
+  trocas anteriores que deram resultado e que ainda passam pelos bloqueios atuais. Ela não recebe os
+  resultados nem as explicações anteriores.
+- As conversas ficam salvas no banco interno, com perguntas, SQL e explicações. **As tabelas não são
+  salvas**: ao reabrir, use **Mostrar resultado**, que executa o SQL de novo. Os dados podem ter
+  mudado.
+- **As explicações salvas podem citar valores das suas tabelas.** Apagar a conversa remove os textos;
+  os registros de perguntas e execuções permanecem.
+- Um bloqueio novo vale nas próximas perguntas e ao mostrar um resultado, mas não apaga textos já
+  salvos.
+- O chat só responde sobre os dados da conexão. Quem classifica o assunto é o modelo, que pode errar.
 
 **Configurar**
 
@@ -229,15 +245,23 @@ O contêiner `api` precisa de saída HTTPS para `openrouter.ai`.
 
 **O que é enviado**
 
-A pergunta, como você escrever, e os nomes das tabelas e visões liberadas. Das tabelas que a IA
-pedir, também os nomes e tipos das colunas liberadas. Nunca são enviados dados das tabelas,
-resultados, mensagens de erro do banco, itens bloqueados, endereço, usuário ou senha do banco.
+Para escrever o SQL: a pergunta, como você escrever, as perguntas e os SQL anteriores usados como
+contexto e os nomes das tabelas e visões liberadas. Das tabelas que a IA pedir, também os nomes e
+tipos das colunas liberadas. Nessa etapa nenhum dado das tabelas é enviado.
+
+Para escrever a explicação: a pergunta, o SQL, os nomes das colunas do resultado e **até 50 linhas do
+resultado**, com 500 caracteres por célula e 20.000 no total. Para que nenhuma linha saia do
+servidor, desligue **Explicar resultados** no chat; a escolha fica salva.
+
+Nunca são enviados mensagens de erro do banco, itens bloqueados, endereço, usuário ou senha do
+banco. Visões liberadas podem mostrar itens bloqueados, e esses valores podem ir na explicação.
 **Não escreva dados pessoais na pergunta.**
 
 **Coleta de dados pelos provedores**
 
 Por padrão, a instância só usa provedores que declaram não coletar nem treinar com o que recebem. A
-declaração é do provedor; a instância não tem como verificá-la.
+declaração é do provedor; a instância não tem como verificá-la. **Com a coleta permitida e a
+explicação ligada, linhas dos seus resultados podem ser guardadas e usadas em treinamento.**
 
 Muitos modelos gratuitos só funcionam permitindo a coleta. Para isso, defina
 `QUERYAI_AI_ALLOW_DATA_COLLECTION=true`. **Com essa opção, suas perguntas e os nomes das tabelas e
@@ -253,11 +277,12 @@ colunas podem ser guardados e usados em treinamento.** A tela avisa enquanto ela
 | `QUERYAI_AI_MAX_OUTPUT_TOKENS` | 8000 | tokens de resposta por chamada |
 | `QUERYAI_AI_MAX_TOOL_ROUNDS` | 3 | pedidos de colunas por pergunta |
 
-Cada pergunta faz de duas a quatro chamadas com os padrões, e espera no máximo 60 segundos. O custo
-informado pelo provedor aparece em cada resposta e em **Configurações**, em créditos do OpenRouter.
+Cada pergunta faz de duas a cinco chamadas com os padrões (a última é a explicação), com até 60
+segundos para o SQL e 60 para a explicação. O custo informado pelo provedor aparece em cada resposta,
+no total da conversa e em **Configurações**, em créditos do OpenRouter.
 Modelos gratuitos têm limites de uso próprios do provedor, contados por **chamada**: na consulta
 feita em 2026-11-30, 50 por dia para contas com menos de 10 créditos comprados, o que dá cerca de 16
-perguntas por dia. **Cancelar** interrompe a espera; alguns
+perguntas por dia, ou cerca de 12 com a explicação ligada. **Cancelar** interrompe a espera; alguns
 provedores continuam gerando e cobram a resposta inteira. O consumo de perguntas interrompidas pode
 não ser informado.
 

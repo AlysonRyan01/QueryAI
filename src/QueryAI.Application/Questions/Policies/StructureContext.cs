@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using QueryAI.Application.Questions.Models;
 using QueryAI.Domain.Querying.Models;
 using QueryAI.Domain.Structures.Enums;
 
@@ -12,16 +13,28 @@ public static class StructureContext
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static string TableList(string question, IReadOnlyList<ScopeObject> objects) =>
-        JsonSerializer.Serialize(
-            new { question, tables = objects.Select(o => new { name = o.FullName, kind = KindOf(o) }) },
-            Json);
+    public static string TableList(
+        string question,
+        IReadOnlyList<ScopeObject> objects,
+        IReadOnlyList<PreviousExchange>? history = null) =>
+        Serialize(question, objects.Select(o => new { name = o.FullName, kind = KindOf(o) }), history);
 
     public static string Descriptions(IReadOnlyList<ScopeObject> objects, IReadOnlyList<string> unavailable) =>
         JsonSerializer.Serialize(new { tables = objects.Select(Describe), unavailable }, Json);
 
-    public static string AnswerInput(string question, IReadOnlyList<ScopeObject> objects) =>
-        JsonSerializer.Serialize(new { question, tables = objects.Select(Describe) }, Json);
+    public static string AnswerInput(
+        string question,
+        IReadOnlyList<ScopeObject> objects,
+        IReadOnlyList<PreviousExchange>? history = null) =>
+        Serialize(question, objects.Select(Describe), history);
+
+    private static string Serialize(
+        string question, IEnumerable<object> tables, IReadOnlyList<PreviousExchange>? history) =>
+        history is { Count: > 0 }
+            ? JsonSerializer.Serialize(
+                new { question, history = history.Select(h => new { question = h.Question, sql = h.Sql }), tables },
+                Json)
+            : JsonSerializer.Serialize(new { question, tables }, Json);
 
     private static object Describe(ScopeObject item) => new
     {

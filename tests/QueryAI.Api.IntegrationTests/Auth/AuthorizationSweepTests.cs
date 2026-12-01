@@ -59,6 +59,20 @@ public sealed class AuthorizationSweepTests(PostgresFixture postgres) : Integrat
         aiEndpoints.ShouldAllBe(e => !PublicEndpoints.Contains(e));
     }
 
+    [Theory]
+    [InlineData("/api/conversations", 5)]
+    [InlineData("/api/chat/", 2)]
+    public void The_sweep_covers_every_chat_endpoint(string prefix, int expected)
+    {
+        var endpoints = EndpointEnumerator.List(Factory.Services)
+            .Select(e => $"{e.Method} {e.Template}")
+            .Where(e => e.Contains(prefix, StringComparison.Ordinal))
+            .ToList();
+
+        endpoints.Count.ShouldBe(expected);
+        endpoints.ShouldAllBe(e => !PublicEndpoints.Contains(e));
+    }
+
     [Fact]
     public async Task Every_public_endpoint_is_mapped()
     {

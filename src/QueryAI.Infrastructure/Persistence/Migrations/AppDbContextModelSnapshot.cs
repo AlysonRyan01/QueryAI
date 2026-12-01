@@ -230,6 +230,158 @@ namespace QueryAI.Infrastructure.Persistence.Migrations
                     b.ToTable("database_connections", (string)null);
                 });
 
+            modelBuilder.Entity("QueryAI.Domain.Conversations.Entities.ChatSettings", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("ExplanationEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("explanation_enabled");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chat_settings");
+
+                    b.ToTable("chat_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chat_settings_single", "id = 1");
+                        });
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Conversations.Entities.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<string>("ConnectionName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("connection_name");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversations");
+
+                    b.HasIndex("UpdatedAtUtc")
+                        .HasDatabaseName("ix_conversations_updated_at_utc");
+
+                    b.ToTable("conversations", (string)null);
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Conversations.Entities.ConversationExchange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(20, 10)
+                        .HasColumnType("numeric(20,10)")
+                        .HasColumnName("cost");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Explanation")
+                        .HasColumnType("text")
+                        .HasColumnName("explanation");
+
+                    b.Property<string>("ExplanationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("explanation_status");
+
+                    b.Property<int>("InputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<string>("ModelId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("model_id");
+
+                    b.Property<int>("OutputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<Guid?>("QueryRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("query_record_id");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("question");
+
+                    b.Property<Guid?>("QuestionRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_record_id");
+
+                    b.Property<bool>("ResultTruncated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("result_truncated");
+
+                    b.Property<int?>("RowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_count");
+
+                    b.Property<int?>("RowsExplained")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_explained");
+
+                    b.Property<string>("Sql")
+                        .HasColumnType("text")
+                        .HasColumnName("sql");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversation_exchanges");
+
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_conversation_exchanges_conversation_id");
+
+                    b.ToTable("conversation_exchanges", (string)null);
+                });
+
             modelBuilder.Entity("QueryAI.Domain.Querying.Entities.QueryRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -553,6 +705,16 @@ namespace QueryAI.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TargetUserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_security_audit_events_users_target_user_id");
+                });
+
+            modelBuilder.Entity("QueryAI.Domain.Conversations.Entities.ConversationExchange", b =>
+                {
+                    b.HasOne("QueryAI.Domain.Conversations.Entities.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_exchanges_conversations_conversation_id");
                 });
 
             modelBuilder.Entity("QueryAI.Domain.Structures.Entities.DatabaseColumn", b =>

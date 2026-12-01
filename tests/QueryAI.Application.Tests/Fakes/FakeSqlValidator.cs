@@ -10,12 +10,14 @@ internal sealed class FakeSqlValidator : ISqlValidator
 
     public Rejection? Rejection { get; set; }
 
+    public Func<string, Rejection?>? Rejects { get; set; }
+
     public List<(string Statement, ExecutionScope Scope)> Calls { get; } = [];
 
     public ValidationResult Validate(string statement, ExecutionScope scope)
     {
         Calls.Add((statement, scope));
-        return Rejection is { } rejection
+        return (Rejects?.Invoke(statement) ?? Rejection) is { } rejection
             ? ValidationResult.Reject(rejection)
             : ValidationResult.Accept(new ValidatedStatement("REWRITTEN " + statement, []));
     }

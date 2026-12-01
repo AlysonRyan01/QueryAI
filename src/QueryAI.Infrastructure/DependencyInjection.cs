@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<IQueryRecordRepository, QueryRecordRepository>();
         services.AddScoped<IAiModelRepository, AiModelRepository>();
         services.AddScoped<IQuestionRecordRepository, QuestionRecordRepository>();
+        services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IChatSettingsRepository, ChatSettingsRepository>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.AddSingleton<IDatabaseProvider, PostgreSqlDatabaseProvider>();
         services.AddSingleton<IDatabaseProvider, SqlServerDatabaseProvider>();

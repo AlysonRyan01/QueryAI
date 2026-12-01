@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QueryAI.Application.AiModels.Services;
 using QueryAI.Application.Auth.Services;
 using QueryAI.Application.Connections.Services;
+using QueryAI.Application.Conversations.Services;
 using QueryAI.Application.Querying.Services;
 using QueryAI.Application.Questions.Services;
 using QueryAI.Application.Setup.Services;
@@ -27,6 +28,11 @@ public static class DependencyInjection
         services.AddSingleton<QuestionMetrics>();
         services.AddSingleton<QuestionAdmission>();
         services.AddScoped<AiUsageService>();
+        services.AddScoped<ChatService>();
+        services.AddScoped<ChatSettingsService>();
+        services.AddScoped<ConversationContext>();
+        services.AddScoped<ConversationService>();
+        services.AddScoped<ExplanationService>();
         return services;
     }
 }

@@ -49,6 +49,16 @@ async function write(user, text = 'select 1') {
 }
 
 describe('QueryPage', () => {
+  it('offers to ask in the chat and has no question panel', async () => {
+    renderApp('/conexoes/c1/consulta', api());
+
+    expect(await screen.findByRole('link', { name: 'Perguntar no chat' })).toHaveAttribute(
+      'href',
+      '/chat?conexao=c1',
+    );
+    expect(screen.queryByLabelText('Pergunta')).not.toBeInTheDocument();
+  });
+
   it('runs the statement with the button and shows the result', async () => {
     let sent;
     renderApp(

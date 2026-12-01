@@ -19,12 +19,12 @@ public sealed class SqlGenerationService(IAiChatClient chat, QuestionLimitSettin
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(progress);
 
-        var list = StructureContext.TableList(input.Question, input.Objects);
-        if (list.Length > limits.MaxContextCharacters)
+        if (StructureContext.TableList(input.Question, input.Objects).Length > limits.MaxContextCharacters)
         {
             return Failed(QuestionStatus.Refused, QuestionFailureCode.StructureTooLarge, progress);
         }
 
+        var list = StructureContext.TableList(input.Question, input.Objects, input.History);
         try
         {
             var (tables, failure) = await SelectTablesAsync(input, list, progress, cancellationToken);
@@ -33,10 +33,15 @@ public sealed class SqlGenerationService(IAiChatClient chat, QuestionLimitSettin
                 return failure;
             }
 
-            return tables.Count == 0
-                ? new GenerationResult(QuestionOutcome.Unanswerable(
-                    QuestionErrors.NothingDescribed, progress.Usage, progress.ToolRounds))
-                : await AnswerAsync(input, tables, progress, cancellationToken);
+            if (tables.Count > 0)
+            {
+                return await AnswerAsync(input, tables, progress, cancellationToken);
+            }
+
+            return input.FromChat
+                ? OffTopic(progress)
+                : new GenerationResult(QuestionOutcome.Unanswerable(
+                    QuestionErrors.NothingDescribed, progress.Usage, progress.ToolRounds));
         }
         catch (AiProviderException ex)
         {
@@ -54,7 +59,10 @@ public sealed class SqlGenerationService(IAiChatClient chat, QuestionLimitSettin
             .GroupBy(o => o.FullName, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var described = new Dictionary<string, ScopeObject>(StringComparer.Ordinal);
-        List<AiMessage> messages = [AiMessage.System(QuestionInstructions.Selection), AiMessage.User(list)];
+        List<AiMessage> messages = [
+            AiMessage.System(QuestionInstructions.Selection(input.FromChat, input.History is { Count: > 0 })),
+            AiMessage.User(list),
+        ];
         var describedCharacters = 0;
 
         for (var round = 0; round < limits.MaxToolRounds; round++)
@@ -114,18 +122,25 @@ public sealed class SqlGenerationService(IAiChatClient chat, QuestionLimitSettin
     {
         List<AiMessage> messages =
         [
-            AiMessage.System(QuestionInstructions.Answer(input.DialectRules, input.StructuredOutput)),
-            AiMessage.User(StructureContext.AnswerInput(input.Question, tables)),
+            AiMessage.System(
+                QuestionInstructions.Answer(
+                    input.DialectRules,
+                    input.StructuredOutput,
+                    input.FromChat,
+                    input.History is { Count: > 0 })),
+            AiMessage.User(StructureContext.AnswerInput(input.Question, tables, input.History)),
         ];
+        var schema = input.FromChat ? SqlAnswerSchema.ChatDefinition : SqlAnswerSchema.Definition;
         var completion = await CompleteAsync(
-            input, messages, [], null, input.StructuredOutput ? SqlAnswerSchema.Definition : null,
-            progress, cancellationToken);
+            input, messages, [], null, input.StructuredOutput ? schema : null, progress, cancellationToken);
 
         var answer = completion.ToolCalls.Count == 0
-            ? SqlAnswerSchema.Read(completion.Content, allowFence: !input.StructuredOutput)
+            ? SqlAnswerSchema.Read(
+                completion.Content, allowFence: !input.StructuredOutput, allowOffTopic: input.FromChat)
             : null;
         return answer switch
         {
+            { OffTopic: true } => OffTopic(progress),
             { Sql: { } sql } => new GenerationResult(
                 QuestionOutcome.Answered(sql, progress.Usage, progress.ToolRounds)),
             { Explanation: { } explanation } => new GenerationResult(
@@ -149,6 +164,10 @@ public sealed class SqlGenerationService(IAiChatClient chat, QuestionLimitSettin
         progress.Add(completion.Usage);
         return completion;
     }
+
+    private static GenerationResult OffTopic(GenerationProgress progress) => new(
+        QuestionOutcome.Unanswerable(QuestionErrors.OffTopic, progress.Usage, progress.ToolRounds),
+        OffTopic: true);
 
     private static (IReadOnlyList<ScopeObject> Tables, GenerationResult? Failure) Unexpected(
         GenerationProgress progress) =>

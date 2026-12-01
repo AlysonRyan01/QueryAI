@@ -9,6 +9,8 @@ public interface IQuestionRecordRepository
 
     Task<QuestionRecord?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<QuestionRecord?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
+
     Task<int> CountCalledSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);
 
     Task<DateTimeOffset?> FirstCalledSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);

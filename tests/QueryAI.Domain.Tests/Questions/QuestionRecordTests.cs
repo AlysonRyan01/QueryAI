@@ -148,6 +148,24 @@ public sealed class QuestionRecordTests
     }
 
     [Fact]
+    public void The_explanation_consumption_is_added_once_to_an_answered_question()
+    {
+        var record = Start();
+        record.Complete(QuestionOutcome.Answered("SELECT 1", Usage, 1), TimeSpan.Zero);
+
+        record.AddExplanationUsage(new QuestionUsage(7, 3, 0.5m));
+
+        record.InputTokens.ShouldBe(107);
+        record.OutputTokens.ShouldBe(23);
+        record.Cost.ShouldBe(0.5001m);
+        Should.Throw<InvalidOperationException>(() => record.AddExplanationUsage(Usage));
+    }
+
+    [Fact]
+    public void Only_an_answered_question_can_be_explained() =>
+        Should.Throw<InvalidOperationException>(() => Start().AddExplanationUsage(Usage));
+
+    [Fact]
     public void A_statement_longer_than_the_limit_is_rejected() =>
         Should.Throw<ArgumentException>(() => Start().Complete(
             QuestionOutcome.Answered(new string('a', 20_001), Usage, 1), TimeSpan.Zero));

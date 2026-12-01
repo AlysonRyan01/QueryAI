@@ -37,7 +37,7 @@ export const routes = [
               { path: '/conexoes/:id/editar', element: <ConnectionFormPage /> },
               { path: '/conexoes/:id/estrutura', element: <StructurePage /> },
               { path: '/conexoes/:id/consulta', element: <QueryPage /> },
-              { path: '/chat', element: <ChatPage /> },
+              { path: '/chat/:id?', element: <ChatPage /> },
               { path: '/historico', element: <HistoryPage /> },
               { path: '/configuracoes', element: <SettingsPage /> },
               { path: '*', element: <NotFoundPage /> },

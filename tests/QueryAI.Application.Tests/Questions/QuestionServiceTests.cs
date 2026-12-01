@@ -250,6 +250,23 @@ public sealed class QuestionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_chat_question_reports_the_record_and_the_off_topic_outcome()
+    {
+        Listed();
+        _chat.ReplyTables("none").ReplyText("pronto");
+        Guid? reported = null;
+
+        var result = (await Service().AskAsync(
+            Saved().Id,
+            new AskQuestionRequest(Question, null),
+            new QueryAI.Application.Questions.Models.QuestionContext(id => reported = id),
+            Ct)).Value;
+
+        result.OffTopic.ShouldBeTrue();
+        reported.ShouldBe(result.RecordId);
+    }
+
+    [Fact]
     public async Task The_log_has_the_statement_and_never_the_question()
     {
         Listed();

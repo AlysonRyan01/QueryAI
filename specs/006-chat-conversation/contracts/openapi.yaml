@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: QueryAI - Chat sobre os dados
+  version: 0.6.0
+security:
+  - cookie: []
+paths:
+  /api/conversations:
+    get:
+      operationId: ListConversations
+      responses:
+        "200":
+          description: Conversas, da mais recente para a mais antiga
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ConversationSummary" } }
+        "401": { description: Sem sessão }
+    post:
+      operationId: StartConversation
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [connectionId, question]
+              properties:
+                connectionId: { type: string, format: uuid }
+                question: { type: string, minLength: 1, maxLength: 2000 }
+                modelId: { type: [string, "null"], format: uuid }
+      responses:
+        "200":
+          description: Eventos descritos em events.md
+          content:
+            text/event-stream: { schema: { type: string } }
+        "400": { description: Dados inválidos }
+        "401": { description: Sem sessão }
+        "404": { description: "connection_not_found" }
+        "409": { description: "querying_not_supported" }
+  /api/conversations/{id}:
+    get:
+      operationId: GetConversation
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: Conversa com as trocas e o consumo total
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversation" }
+        "401": { description: Sem sessão }
+        "404": { description: "conversation_not_found" }
+    delete:
+      operationId: DeleteConversation
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Csrf" }
+      responses:
+        "204": { description: Apagada }
+        "401": { description: Sem sessão }
+        "404": { description: "conversation_not_found" }
+  /api/conversations/{id}/messages:
+    post:
+      operationId: ContinueConversation
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Csrf" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 2000 }
+                modelId: { type: [string, "null"], format: uuid }
+      responses:
+        "200":
+          description: Eventos descritos em events.md
+          content:
+            text/event-stream: { schema: { type: string } }
+        "400": { description: Dados inválidos }
+        "401": { description: Sem sessão }
+        "404": { description: "conversation_not_found ou connection_not_found" }
+        "409": { description: "querying_not_supported" }
+  /api/chat/settings:
+    get:
+      operationId: GetChatSettings
+      responses:
+        "200":
+          description: Preferência da explicação
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatSettings" }
+        "401": { description: Sem sessão }
+    put:
+      operationId: SaveChatSettings
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatSettings" }
+      responses:
+        "204": { description: Salva }
+        "400": { description: Dados inválidos }
+        "401": { description: Sem sessão }
+components:
+  securitySchemes:
+    cookie: { type: apiKey, in: cookie, name: queryai.session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Csrf: { name: X-Requested-With, in: header, required: true, schema: { type: string, const: QueryAI } }
+  schemas:
+    ChatSettings:
+      type: object
+      required: [explanationEnabled]
+      properties:
+        explanationEnabled: { type: boolean }
+    ConversationSummary:
+      type: object
+      required: [id, title, connectionId, connectionName, connectionExists, updatedAtUtc]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        connectionId: { type: string, format: uuid }
+        connectionName: { type: string }
+        connectionExists: { type: boolean }
+        updatedAtUtc: { type: string, format: date-time }
+    Conversation:
+      type: object
+      required: [id, title, connectionId, connectionName, connectionExists, exchanges, inputTokens, outputTokens, cost]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        connectionId: { type: string, format: uuid }
+        connectionName: { type: string }
+        connectionExists: { type: boolean }
+        exchanges: { type: array, items: { $ref: "#/components/schemas/Exchange" } }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        cost: { type: number }
+    Exchange:
+      type: object
+      required: [id, question, status, explanationStatus, inputTokens, outputTokens, cost, createdAtUtc]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string }
+        status: { type: string }
+        message: { type: [string, "null"] }
+        sql: { type: [string, "null"] }
+        questionId: { type: [string, "null"], format: uuid }
+        rowCount: { type: [integer, "null"] }
+        resultTruncated: { type: boolean }
+        explanationStatus: { type: string }
+        explanation: { type: [string, "null"] }
+        rowsExplained: { type: [integer, "null"] }
+        model: { type: [string, "null"] }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        cost: { type: number }
+        createdAtUtc: { type: string, format: date-time }
