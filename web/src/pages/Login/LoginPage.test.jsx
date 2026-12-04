@@ -59,6 +59,6 @@ describe('LoginPage', () => {
 
     await submitLogin();
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/chat'));
   });
 });

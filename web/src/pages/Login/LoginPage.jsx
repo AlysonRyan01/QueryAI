@@ -62,9 +62,7 @@ export default function LoginPage() {
     <div className={styles.page}>
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
         <div className={styles.brand}>
-          <span className={styles.logo} aria-hidden="true">
-            Q
-          </span>
+          <img className={styles.logo} src="/favicon.svg" alt="" />
           <h1>QueryAI</h1>
         </div>
         <p className={styles.subtitle}>Entre para consultar seus dados em linguagem natural.</p>

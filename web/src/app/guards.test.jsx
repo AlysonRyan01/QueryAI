@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ACCOUNT, ok, problem, renderApp } from '../test/renderApp.jsx';
 
 const state =
@@ -38,21 +39,43 @@ describe('route guards', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
   });
 
-  it('sends a signed-in user from account creation to the home page', async () => {
+  it('sends a signed-in user from account creation to the chat', async () => {
     const { router } = renderApp('/primeiro-acesso', state({ me: ACCOUNT }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/chat'));
   });
 
-  it('shows the layout with all areas for the signed-in account', async () => {
+  it('opens the chat from the main address without keeping it in the history', async () => {
+    const { router } = renderApp('/', state({ me: ACCOUNT }));
+
+    expect(await screen.findByRole('heading', { name: 'Chat' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/chat');
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('goes to the chat from the not found page', async () => {
+    const { router } = renderApp('/nao-existe', state({ me: ACCOUNT }));
+
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'Voltar ao início' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/chat'));
+  });
+
+  it('shows the areas in order with the chat selected for the signed-in account', async () => {
     renderApp('/', state({ me: ACCOUNT }));
 
     const nav = await screen.findByRole('navigation', { name: 'Navegação principal' });
-    for (const label of ['Início', 'Conexões', 'Chat', 'Configurações']) {
-      expect(nav).toHaveTextContent(label);
-    }
-    expect(nav).not.toHaveTextContent('Histórico');
-    expect(screen.getByText('Suas consultas recentes aparecerão aqui')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(nav).getByRole('link', { name: 'Chat' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      ),
+    );
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Chat', 'Conexões', 'Configurações']);
   });
 
   it('shows the account details in Configurações', async () => {

@@ -6,7 +6,7 @@ const apiTarget = process.env.QUERYAI_API_URL ?? 'http://localhost:5080';
 export default defineConfig({
   plugins: [react()],
   define: {
-    'import.meta.env.VITE_APP_VERSION': JSON.stringify(process.env.VITE_APP_VERSION ?? '0.7.0-dev'),
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(process.env.VITE_APP_VERSION ?? '0.8.0-dev'),
   },
   server: {
     port: 5173,

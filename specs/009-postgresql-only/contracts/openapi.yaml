@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: QueryAI - alteração do contrato de conexões
+  version: 0.9.0
+paths: {}
+components:
+  schemas:
+    DatabaseKind:
+      type: string
+      enum: [PostgreSql]
+      description: >-
+        Substitui o esquema de mesmo nome da feature 002. Requisições com outro valor em
+        POST /api/connections, PUT /api/connections/{id} e nos testes de conexão respondem 400
+        em ProblemDetails.

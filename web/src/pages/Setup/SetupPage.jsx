@@ -91,9 +91,7 @@ export default function SetupPage() {
     <div className={styles.page}>
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
         <div className={styles.brand}>
-          <span className={styles.logo} aria-hidden="true">
-            Q
-          </span>
+          <img className={styles.logo} src="/favicon.svg" alt="" />
           <h1>Criar conta</h1>
         </div>
         <p className={styles.subtitle}>

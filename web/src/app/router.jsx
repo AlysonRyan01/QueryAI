@@ -1,10 +1,9 @@
-import { Outlet } from 'react-router';
+import { Navigate, Outlet } from 'react-router';
 import AppLayout from '../components/Layout/AppLayout.jsx';
 import ChangePasswordPage from '../pages/ChangePassword/ChangePasswordPage.jsx';
 import ChatPage from '../pages/Chat/ChatPage.jsx';
 import ConnectionFormPage from '../pages/Connections/ConnectionFormPage.jsx';
 import ConnectionsPage from '../pages/Connections/ConnectionsPage.jsx';
-import HomePage from '../pages/Home/HomePage.jsx';
 import LoginPage from '../pages/Login/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFound/NotFoundPage.jsx';
 import QueryPage from '../pages/Query/QueryPage.jsx';
@@ -30,7 +29,7 @@ export const routes = [
           {
             element: <AppLayout />,
             children: [
-              { path: '/', element: <HomePage /> },
+              { path: '/', element: <Navigate to="/chat" replace /> },
               { path: '/conexoes', element: <ConnectionsPage /> },
               { path: '/conexoes/nova', element: <ConnectionFormPage /> },
               { path: '/conexoes/:id/editar', element: <ConnectionFormPage /> },

@@ -30,7 +30,7 @@ async function fillForm({
 }
 
 describe('SetupPage', () => {
-  it('creates the account and goes to the home page signed in', async () => {
+  it('creates the account and goes to the chat signed in', async () => {
     let sent;
     const { router } = renderApp(
       '/primeiro-acesso',
@@ -45,14 +45,14 @@ describe('SetupPage', () => {
 
     await fillForm();
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/chat'));
     expect(sent).toEqual({
       name: 'Ana Souza',
       email: 'ana@queryai.test',
       password: PASSWORD,
       passwordConfirmation: PASSWORD,
     });
-    expect(await screen.findByRole('heading', { name: 'Olá, Ana' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Chat' })).toBeInTheDocument();
   });
 
   it('accepts a short password', async () => {

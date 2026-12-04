@@ -25,7 +25,7 @@ services:
       context: .
       dockerfile: src/QueryAI.Api/Dockerfile
       args:
-        VERSION: ${QUERYAI_VERSION:-0.7.0}
+        VERSION: ${QUERYAI_VERSION:-0.8.0}
     restart: unless-stopped
     depends_on:
       db:
@@ -59,7 +59,7 @@ services:
     build:
       context: web
       args:
-        VERSION: ${QUERYAI_VERSION:-0.7.0}
+        VERSION: ${QUERYAI_VERSION:-0.8.0}
     restart: unless-stopped
     depends_on:
       api:
