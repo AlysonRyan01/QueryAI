@@ -8,7 +8,7 @@ tabela, gráfico e explicação.
 > autenticação, layout), conexões com bancos PostgreSQL e SQL Server (cadastro, teste, edição e
 > remoção) e, no PostgreSQL, leitura da estrutura, definição das tabelas e colunas consultáveis,
 > execução segura de consultas somente leitura e chat em português: a IA (via OpenRouter) gera o SQL
-> e explica o resultado, em conversas salvas. Gráficos e histórico chegam nas próximas etapas. Veja
+> e explica o resultado, em conversas salvas. Gráficos chegam nas próximas etapas. Veja
 > `specs/`.
 
 ## Arquitetura

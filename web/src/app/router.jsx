@@ -4,7 +4,6 @@ import ChangePasswordPage from '../pages/ChangePassword/ChangePasswordPage.jsx';
 import ChatPage from '../pages/Chat/ChatPage.jsx';
 import ConnectionFormPage from '../pages/Connections/ConnectionFormPage.jsx';
 import ConnectionsPage from '../pages/Connections/ConnectionsPage.jsx';
-import HistoryPage from '../pages/History/HistoryPage.jsx';
 import HomePage from '../pages/Home/HomePage.jsx';
 import LoginPage from '../pages/Login/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFound/NotFoundPage.jsx';
@@ -38,7 +37,6 @@ export const routes = [
               { path: '/conexoes/:id/estrutura', element: <StructurePage /> },
               { path: '/conexoes/:id/consulta', element: <QueryPage /> },
               { path: '/chat/:id?', element: <ChatPage /> },
-              { path: '/historico', element: <HistoryPage /> },
               { path: '/configuracoes', element: <SettingsPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],

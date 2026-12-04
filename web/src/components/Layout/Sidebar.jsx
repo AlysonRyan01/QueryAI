@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Database, History, LayoutDashboard, MessageSquare, Settings } from 'lucide-react';
+import { Database, LayoutDashboard, MessageSquare, Settings } from 'lucide-react';
 import { getApiVersion } from '../../api/auth.js';
 import styles from './Sidebar.module.css';
 
@@ -8,7 +8,6 @@ const NAV_ITEMS = [
   { to: '/', label: 'Início', icon: LayoutDashboard, end: true },
   { to: '/conexoes', label: 'Conexões', icon: Database },
   { to: '/chat', label: 'Chat', icon: MessageSquare },
-  { to: '/historico', label: 'Histórico', icon: History },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 

@@ -8,6 +8,6 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <InvariantGlobalization>false</InvariantGlobalization>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Version Condition="'$(Version)' == ''">0.6.0</Version>
+    <Version Condition="'$(Version)' == ''">0.7.0</Version>
   </PropertyGroup>
 </Project>

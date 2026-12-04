@@ -48,9 +48,10 @@ describe('route guards', () => {
     renderApp('/', state({ me: ACCOUNT }));
 
     const nav = await screen.findByRole('navigation', { name: 'Navegação principal' });
-    for (const label of ['Início', 'Conexões', 'Chat', 'Histórico', 'Configurações']) {
+    for (const label of ['Início', 'Conexões', 'Chat', 'Configurações']) {
       expect(nav).toHaveTextContent(label);
     }
+    expect(nav).not.toHaveTextContent('Histórico');
     expect(screen.getByText('Suas consultas recentes aparecerão aqui')).toBeInTheDocument();
   });
 
@@ -65,10 +66,16 @@ describe('route guards', () => {
     );
   });
 
-  it.each(['/conexoes', '/chat', '/historico'])('renders an empty state for %s', async (path) => {
+  it.each(['/conexoes', '/chat'])('renders an empty state for %s', async (path) => {
     renderApp(path, state({ me: ACCOUNT }));
 
     expect(await screen.findByRole('heading', { level: 2 })).toBeInTheDocument();
+  });
+
+  it('treats the removed history address as not found', async () => {
+    renderApp('/historico', state({ me: ACCOUNT }));
+
+    expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
   });
 
   it('renders not found for unknown routes', async () => {
