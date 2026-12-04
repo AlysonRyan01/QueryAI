@@ -62,7 +62,7 @@ internal sealed class ChatFixture : IDisposable
 
     public ConversationService ConversationList() => new(Conversations, Connections, UnitOfWork);
 
-    public ChatService Chat()
+    public ChatService Chat(bool withPromptRules = true)
     {
         var questions = new QuestionService(
             Connections, Structures, Models, Questions, [new FakeSqlPromptRules()], Ai,
@@ -73,19 +73,20 @@ internal sealed class ChatFixture : IDisposable
             CurrentUser, Clock, _queryMetrics, new RecordingLogger<QueryService>());
 
         return new ChatService(
-            Connections, Conversations, Settings, Models, Questions, [new FakeSqlPromptRules()], questions,
+            Connections, Conversations, Settings, Models, Questions,
+            withPromptRules ? [new FakeSqlPromptRules()] : [], questions,
             queries, new ExplanationService(Ai, Limits), Context(), UnitOfWork, CurrentUser, Clock, Logger);
     }
 
-    public DatabaseConnection Connection(DatabaseKind kind = DatabaseKind.PostgreSql)
+    public DatabaseConnection Connection()
     {
-        if (kind == DatabaseKind.PostgreSql && _connection is not null)
+        if (_connection is not null)
         {
             return _connection;
         }
 
-        var access = new ConnectionAccess(kind, "db.local", 5432, "loja", "leitor", false);
-        var connection = DatabaseConnection.Create($"Loja {kind}", null, access, Clock.UtcNow);
+        var access = new ConnectionAccess(DatabaseKind.PostgreSql, "db.local", 5432, "loja", "leitor", false);
+        var connection = DatabaseConnection.Create("Loja PostgreSql", null, access, Clock.UtcNow);
         connection.SetPassword(Protector.Protect("Senha-Do-Banco", connection.Id));
         connection.MarkStructureRead(Clock.UtcNow);
         Connections.Add(connection);
@@ -94,11 +95,7 @@ internal sealed class ChatFixture : IDisposable
             DatabaseObject.Create(connection.Id, new ObservedObject(
                 "loja", "clientes", DatabaseObjectKind.Table, [new ObservedColumn("id", "integer", 1)])),
         ]);
-        if (kind == DatabaseKind.PostgreSql)
-        {
-            _connection = connection;
-        }
-
+        _connection = connection;
         return connection;
     }
 

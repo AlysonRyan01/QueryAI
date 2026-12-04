@@ -58,13 +58,12 @@ describe('chat', () => {
     await waitFor(() => expect(screen.queryByText(ROWS_NOTICE)).not.toBeInTheDocument());
   });
 
-  it('offers PostgreSQL connections, preselecting the one in the address', async () => {
+  it('offers the connections, preselecting the one in the address', async () => {
     open(undefined, '/chat?conexao=c3');
 
     const select = await screen.findByLabelText('Conexão');
     expect(select).toHaveValue('c3');
     expect(screen.getByRole('option', { name: 'Loja' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Antigo' })).not.toBeInTheDocument();
   });
 
   it('shows the answer only when all of it has arrived', async () => {

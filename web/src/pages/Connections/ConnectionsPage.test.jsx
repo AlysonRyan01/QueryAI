@@ -19,9 +19,9 @@ const CONNECTIONS = [
     id: 'c2',
     name: 'Financeiro',
     description: null,
-    kind: 'SqlServer',
-    host: 'sql.local',
-    port: 1433,
+    kind: 'PostgreSql',
+    host: 'outro.local',
+    port: 6432,
     database: 'financeiro',
     username: 'leitor',
     useEncryption: false,
@@ -48,14 +48,14 @@ describe('ConnectionsPage', () => {
     );
   });
 
-  it('lists name, type and destination', async () => {
+  it('lists name and destination without a database type', async () => {
     renderApp('/conexoes', api());
 
     const sales = (await screen.findByRole('heading', { name: 'Vendas' })).closest('li');
-    expect(within(sales).getByText('PostgreSQL')).toBeInTheDocument();
     expect(within(sales).getByText('db.local:5432 / vendas')).toBeInTheDocument();
-    const finance = screen.getByRole('heading', { name: 'Financeiro' }).closest('li');
-    expect(within(finance).getByText('SQL Server')).toBeInTheDocument();
+    expect(screen.queryByText('PostgreSQL')).not.toBeInTheDocument();
+    expect(screen.queryByText(/SQL Server/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Consultar Financeiro' })).toBeInTheDocument();
   });
 
   it('tests a saved connection and shows the result in its row', async () => {

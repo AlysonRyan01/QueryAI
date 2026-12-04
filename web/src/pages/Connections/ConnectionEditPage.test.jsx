@@ -7,9 +7,9 @@ const CONNECTION = {
   id: 'c1',
   name: 'Vendas',
   description: 'Base de vendas',
-  kind: 'SqlServer',
-  host: 'sql.local',
-  port: 1433,
+  kind: 'PostgreSql',
+  host: 'db.local',
+  port: 6432,
   database: 'vendas',
   username: 'leitor',
   useEncryption: false,
@@ -39,9 +39,9 @@ describe('connection editing', () => {
     expect(await screen.findByRole('heading', { name: 'Editar conexão' })).toBeInTheDocument();
     expect(screen.getByLabelText('Nome da conexão')).toHaveValue('Vendas');
     expect(screen.getByLabelText('Descrição (opcional)')).toHaveValue('Base de vendas');
-    expect(screen.getByLabelText('Tipo de banco')).toHaveValue('SqlServer');
-    expect(screen.getByLabelText('Endereço')).toHaveValue('sql.local');
-    expect(screen.getByLabelText('Porta')).toHaveValue('1433');
+    expect(screen.queryByLabelText('Tipo de banco')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Endereço')).toHaveValue('db.local');
+    expect(screen.getByLabelText('Porta')).toHaveValue('6432');
     expect(screen.getByLabelText('Senha')).toHaveValue('');
     expect(screen.getByLabelText('Conexão criptografada')).not.toBeChecked();
   });
@@ -76,16 +76,12 @@ describe('connection editing', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/conexoes'));
-    expect(sent).toMatchObject({ name: 'Vendas', password: 'nova senha', port: 1433 });
-  });
-
-  it('suggests the other default port when the saved one was the default', async () => {
-    renderApp('/conexoes/c1/editar', api());
-    const user = userEvent.setup();
-
-    await user.selectOptions(await screen.findByLabelText('Tipo de banco'), 'PostgreSql');
-
-    expect(screen.getByLabelText('Porta')).toHaveValue('5432');
+    expect(sent).toMatchObject({
+      name: 'Vendas',
+      password: 'nova senha',
+      kind: 'PostgreSql',
+      port: 6432,
+    });
   });
 
   it('says the connection no longer exists when opening it', async () => {

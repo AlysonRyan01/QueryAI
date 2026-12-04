@@ -3,7 +3,6 @@ using QueryAI.Application.Conversations.Models;
 using QueryAI.Application.Conversations.Requests;
 using QueryAI.Application.Querying.Dtos;
 using QueryAI.Application.Tests.Fakes;
-using QueryAI.Domain.Connections.Enums;
 using QueryAI.Domain.Conversations.Enums;
 using QueryAI.Domain.Querying.Enums;
 using QueryAI.Domain.Querying.Errors;
@@ -39,13 +38,14 @@ public sealed class ChatServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Unknown_connections_other_databases_and_unknown_conversations_are_refused_first()
+    public async Task Unknown_connections_missing_providers_and_unknown_conversations_are_refused_first()
     {
-        var other = _fixture.Connection(DatabaseKind.SqlServer);
+        var connection = _fixture.Connection();
 
         (await _fixture.Chat().StartAsync(new StartConversationRequest(Guid.NewGuid(), "oi"), Ct)).Error!.Code
             .ShouldBe("connection_not_found");
-        (await _fixture.Chat().StartAsync(new StartConversationRequest(other.Id, "oi"), Ct)).Error!.Code
+        (await _fixture.Chat(withPromptRules: false)
+            .StartAsync(new StartConversationRequest(connection.Id, "oi"), Ct)).Error!.Code
             .ShouldBe("querying_not_supported");
         (await _fixture.Chat().ContinueAsync(Guid.NewGuid(), new SendMessageRequest("oi"), Ct)).Error!.Code
             .ShouldBe("conversation_not_found");

@@ -8,6 +8,10 @@
 
 **Input**: User description: "remova tudo sobre sql server do projeto, vamos usar apenas postgresql"
 
+> **Mudança posterior (2026-12-04)**: como o produto nunca rodou em produção, as migrations foram
+> reunidas em uma só, `InitialCreate`. A história 2, FR-004, FR-005 e SC-003 deixam de valer: não há
+> atualização a partir de versões anteriores à 0.9.0.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Cadastrar conexões somente PostgreSQL (Priority: P1)

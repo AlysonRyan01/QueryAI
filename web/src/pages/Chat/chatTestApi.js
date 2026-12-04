@@ -13,7 +13,6 @@ export const SETTINGS = {
 
 export const CONNECTIONS = [
   { id: 'c1', name: 'Loja', kind: 'PostgreSql' },
-  { id: 'c2', name: 'Antigo', kind: 'SqlServer' },
   { id: 'c3', name: 'Outra', kind: 'PostgreSql' },
 ];
 

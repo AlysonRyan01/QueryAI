@@ -81,7 +81,7 @@ public sealed class DatabaseConnectionCreateTests
     public void Update_replaces_the_data_and_keeps_the_creation_date()
     {
         var connection = DatabaseConnection.Create("Vendas", "Antiga", Access, Now);
-        var changed = Access with { Kind = DatabaseKind.SqlServer, Host = "sql.local", Port = 1433 };
+        var changed = Access with { Host = "novo.local", Port = 6432 };
 
         connection.Update(" Financeiro ", null, changed, Now.AddHours(1));
 

@@ -34,18 +34,12 @@ describe('ConnectionFormPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('suggests the port of the selected type without overriding a typed one', async () => {
+  it('asks for no database type and mentions only PostgreSQL', async () => {
     renderApp('/conexoes/nova', api());
-    const user = userEvent.setup();
-    const port = await screen.findByLabelText('Porta');
 
-    await user.selectOptions(screen.getByLabelText('Tipo de banco'), 'SqlServer');
-    expect(port).toHaveValue('1433');
-
-    await user.clear(port);
-    await user.type(port, '15000');
-    await user.selectOptions(screen.getByLabelText('Tipo de banco'), 'PostgreSql');
-    expect(port).toHaveValue('15000');
+    expect(await screen.findByText('Cadastre um banco de dados PostgreSQL.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tipo de banco')).not.toBeInTheDocument();
+    expect(screen.queryByText(/SQL Server/)).not.toBeInTheDocument();
   });
 
   it.each([

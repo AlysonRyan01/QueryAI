@@ -1,5 +1,3 @@
-import { findDatabaseKind } from './databaseKinds.js';
-
 const HOST_PATTERN = /^(?!-)[A-Za-z0-9._:-]{1,253}$/;
 
 export const EMPTY_FORM = {
@@ -7,7 +5,7 @@ export const EMPTY_FORM = {
   description: '',
   kind: 'PostgreSql',
   host: '',
-  port: findDatabaseKind('PostgreSql').defaultPort,
+  port: '5432',
   database: '',
   username: '',
   password: '',

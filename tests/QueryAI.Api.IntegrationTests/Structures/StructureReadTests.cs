@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using QueryAI.Api.IntegrationTests.Connections;
 using QueryAI.Api.IntegrationTests.Infrastructure;
 using QueryAI.Api.IntegrationTests.Operations;
-using QueryAI.Domain.Connections.Enums;
 using QueryAI.Domain.Structures.Enums;
 
 namespace QueryAI.Api.IntegrationTests.Structures;
@@ -84,27 +83,6 @@ public sealed class StructureReadTests(PostgresFixture postgres) : StructureTest
 
         refresh.GetProperty("status").GetString().ShouldBe(expected);
         (await MigrationTests.CountAsync(Factory.ConnectionString, "database_objects")).ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task Sql_server_connections_are_refused()
-    {
-        var response = await Client.PostAsJsonAsync(
-            "/api/connections",
-            ConnectionRequests.Save(
-                "Outro", External.Access with { Kind = DatabaseKind.SqlServer }, External.Password),
-            Json,
-            Ct);
-        var id = (await ReadJsonAsync(response)).GetProperty("id").GetGuid();
-
-        var read = await Client.GetAsync($"/api/connections/{id}/structure", Ct);
-        var refresh = await Client.PostAsync($"/api/connections/{id}/structure/refresh", null, Ct);
-
-        foreach (var refused in new[] { read, refresh })
-        {
-            refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-            (await ReadProblemCodeAsync(refused)).ShouldBe("structure_not_supported");
-        }
     }
 
     [Fact]

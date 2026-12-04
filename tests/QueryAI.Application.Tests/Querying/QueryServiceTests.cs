@@ -195,12 +195,22 @@ public sealed class QueryServiceTests
     }
 
     [Fact]
-    public async Task Unknown_connections_and_other_kinds_are_refused()
+    public async Task Unknown_connections_are_refused()
     {
-        var other = Saved(DatabaseKind.SqlServer);
-
         (await RunAsync(Guid.NewGuid())).Error!.Code.ShouldBe("connection_not_found");
-        (await RunAsync(other.Id)).Error!.Code.ShouldBe("querying_not_supported");
+        _records.Records.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_connection_without_a_validator_and_executor_is_refused()
+    {
+        var connection = Saved();
+        var service = new QueryService(_connections, _structures, _records, _questions, [], [], _protector, _uow,
+            _currentUser, _clock, new QueryMetrics(), _logger);
+
+        var result = await service.ExecuteAsync(connection.Id, new ExecuteStatementRequest("SELECT 1"), Ct);
+
+        result.Error!.Code.ShouldBe("querying_not_supported");
         _records.Records.ShouldBeEmpty();
     }
 

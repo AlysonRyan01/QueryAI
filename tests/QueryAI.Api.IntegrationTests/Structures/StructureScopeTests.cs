@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using QueryAI.Api.IntegrationTests.Connections;
 using QueryAI.Api.IntegrationTests.Infrastructure;
 using QueryAI.Api.IntegrationTests.Operations;
-using QueryAI.Domain.Connections.Enums;
 
 namespace QueryAI.Api.IntegrationTests.Structures;
 
@@ -67,22 +66,5 @@ public sealed class StructureScopeTests(PostgresFixture postgres) : StructureTes
             response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
             (await ReadProblemCodeAsync(response)).ShouldBe("structure_item_not_found");
         }
-    }
-
-    [Fact]
-    public async Task Sql_server_connections_are_refused()
-    {
-        var created = await Client.PostAsJsonAsync(
-            "/api/connections",
-            ConnectionRequests.Save(
-                "SqlServer", External.Access with { Kind = DatabaseKind.SqlServer }, External.Password),
-            Json,
-            Ct);
-        var id = (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
-
-        var response = await Client.PutAsJsonAsync(
-            $"/api/connections/{id}/structure/objects/{_clientes}", new { isExcluded = true }, Json, Ct);
-
-        (await ReadProblemCodeAsync(response)).ShouldBe("structure_not_supported");
     }
 }

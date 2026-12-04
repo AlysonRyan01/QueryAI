@@ -12,8 +12,8 @@ using QueryAI.Infrastructure.Persistence.Contexts;
 namespace QueryAI.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261130232013_AddConversations")]
-    partial class AddConversations
+    [Migration("20261204174622_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

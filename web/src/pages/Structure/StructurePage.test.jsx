@@ -138,16 +138,19 @@ describe('StructurePage', () => {
     expect(screen.getByRole('link', { name: 'Voltar para as conexões' })).toBeInTheDocument();
   });
 
-  it('is linked only from PostgreSQL connections', async () => {
+  it('is linked from every connection', async () => {
     renderApp(
       '/conexoes',
-      api({ list: [CONNECTION, { ...CONNECTION, id: 'c2', name: 'Outro', kind: 'SqlServer' }] }),
+      api({ list: [CONNECTION, { ...CONNECTION, id: 'c2', name: 'Outro', port: 6432 }] }),
     );
 
     expect(await screen.findByRole('link', { name: 'Estrutura de Loja' })).toHaveAttribute(
       'href',
       '/conexoes/c1/estrutura',
     );
-    expect(screen.queryByRole('link', { name: 'Estrutura de Outro' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Estrutura de Outro' })).toHaveAttribute(
+      'href',
+      '/conexoes/c2/estrutura',
+    );
   });
 });

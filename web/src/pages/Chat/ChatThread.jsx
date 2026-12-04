@@ -61,7 +61,7 @@ export default function ChatThread({ conversationId, onStarted, onFinished }) {
   if (ai.isPending || connections.isPending || (savedId && saved.isPending)) return <Spinner />;
 
   const conversation = saved.data;
-  const available = connections.data.filter((c) => c.kind === 'PostgreSql');
+  const available = connections.data;
   const selected = available.find((c) => c.id === chosen) ?? available[0];
   const connection = conversation
     ? { id: conversation.connectionId, name: conversation.connectionName }

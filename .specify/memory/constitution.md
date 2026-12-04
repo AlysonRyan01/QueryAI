@@ -1,8 +1,21 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 4.1.0 → 5.0.0
-Bump rationale: MAJOR — a requirement of non-negotiable Principle II is redefined: Structured
+Version change: 5.0.0 → 6.0.0
+Bump rationale: MAJOR — Principle IV is redefined: PostgreSQL is the only supported database, and
+the permission to keep SQL Server connection registration and test is removed.
+
+Changes in 6.0.0:
+  - IV: PostgreSQL is the only supported database; support for any other requires an amendment.
+    New databases still enter through provider abstractions.
+
+Templates reviewed for 6.0.0 (read the constitution at runtime, not modified): plan, spec and
+tasks templates — compatible.
+
+Follow-up for 6.0.0:
+  - specs/009-postgresql-only removes the SQL Server code, tests and documentation.
+
+History (5.0.0): MAJOR — a requirement of non-negotiable Principle II is redefined: Structured
 Outputs is no longer mandatory for every AI model. Backend schema validation becomes the MUST.
 
 Changes in 5.0.0:
@@ -216,10 +229,9 @@ abstrações, sem alterar o núcleo da aplicação.
 
 - Cada banco suportado MUST ser implementado como um provedor que encapsula: conexão,
   introspecção de schema, dialeto SQL, validação sintática e aplicação de limites.
-- No MVP, o único banco consultável é o PostgreSQL. Specs, planos e tarefas MUST NOT incluir
-  introspecção, validação ou execução de consultas para outros bancos.
-- SQL Server fica para depois do MVP. O cadastro e o teste de conexão já entregues PODEM
-  permanecer, sem introspecção nem execução de consultas.
+- O único banco suportado é o PostgreSQL. Specs, planos e tarefas MUST NOT incluir cadastro,
+  teste, introspecção, validação ou execução de consultas para outros bancos sem emenda a esta
+  constituição.
 - O acesso ao modelo de IA MUST ocorrer por uma abstração própria; OpenRouter é a implementação
   inicial, não um acoplamento do domínio.
 - O modelo de IA do OpenRouter MUST ser selecionável pelo frontend, sem rebuild ou redeploy: o
@@ -389,4 +401,4 @@ projeto. Em caso de conflito, a constituição vence até ser formalmente emenda
   justificativa e alternativa mais simples rejeitada. Os Princípios I e II não admitem exceção.
 - **Revisão periódica**: a constituição SHOULD ser revisada ao final de cada marco do roadmap.
 
-**Version**: 5.0.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-30
+**Version**: 6.0.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-12-04

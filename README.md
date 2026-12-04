@@ -5,8 +5,8 @@ gera um SQL seguro (somente leitura), executa no banco conectado e apresenta os 
 tabela, gráfico e explicação.
 
 > **Status**: fundação concluída (instalação, conta única com primeiro acesso pela interface,
-> autenticação, layout), conexões com bancos PostgreSQL e SQL Server (cadastro, teste, edição e
-> remoção) e, no PostgreSQL, leitura da estrutura, definição das tabelas e colunas consultáveis,
+> autenticação, layout), conexões com bancos PostgreSQL (cadastro, teste, edição e
+> remoção), leitura da estrutura, definição das tabelas e colunas consultáveis,
 > execução segura de consultas somente leitura e chat em português: a IA (via OpenRouter) gera o SQL
 > e explica o resultado, em conversas salvas. Gráficos chegam nas próximas etapas. Veja
 > `specs/`.
@@ -79,8 +79,3 @@ cd web && npm test && npm run lint
 Os testes de integração sobem um PostgreSQL com Testcontainers. Para usar um servidor existente,
 defina `QUERYAI_TEST_POSTGRES` com uma connection string de superusuário, por exemplo
 `Host=localhost;Username=postgres;Password=postgres`.
-
-Parte dos testes usa também um SQL Server, igualmente iniciado com Testcontainers (imagem somente
-amd64, cerca de 2 GB de RAM). Para usar um servidor existente, defina `QUERYAI_TEST_SQLSERVER` com
-uma connection string de administrador, por exemplo
-`Server=localhost,1433;User Id=sa;Password=...;TrustServerCertificate=true`.

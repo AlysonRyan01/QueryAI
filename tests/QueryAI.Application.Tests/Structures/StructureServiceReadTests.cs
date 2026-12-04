@@ -143,12 +143,14 @@ public sealed class StructureServiceReadTests
     }
 
     [Fact]
-    public async Task Kinds_without_a_reader_are_not_supported()
+    public async Task Connections_without_a_reader_are_not_supported()
     {
-        var connection = Saved(DatabaseKind.SqlServer);
+        var connection = Saved();
+        var service = new StructureService(_connections, _structures, [], _protector, _uow, new RecordingAuditWriter(),
+            new FakeCurrentUser(), _clock, NullLogger<StructureService>.Instance);
 
-        (await Service().GetAsync(connection.Id, Ct)).Error!.Code.ShouldBe("structure_not_supported");
-        (await Service().RefreshAsync(connection.Id, Ct)).Error!.Code.ShouldBe("structure_not_supported");
+        (await service.GetAsync(connection.Id, Ct)).Error!.Code.ShouldBe("structure_not_supported");
+        (await service.RefreshAsync(connection.Id, Ct)).Error!.Code.ShouldBe("structure_not_supported");
         _reader.Calls.ShouldBeEmpty();
     }
 

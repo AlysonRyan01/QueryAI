@@ -40,7 +40,6 @@ public static class DependencyInjection
         services.AddScoped<IChatSettingsRepository, ChatSettingsRepository>();
         services.AddSingleton<ICredentialProtector, CredentialProtector>();
         services.AddSingleton<IDatabaseProvider, PostgreSqlDatabaseProvider>();
-        services.AddSingleton<IDatabaseProvider, SqlServerDatabaseProvider>();
         services.AddSingleton<ISchemaReader, PostgreSqlSchemaReader>();
         services.AddSingleton<ISqlValidator, PostgreSqlSqlValidator>();
         services.AddSingleton<ISqlExecutor, PostgreSqlSqlExecutor>();

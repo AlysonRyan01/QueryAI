@@ -13,7 +13,6 @@ import Checkbox from '../../components/Checkbox.jsx';
 import ErrorMessage from '../../components/ErrorMessage.jsx';
 import Input from '../../components/Input.jsx';
 import PageHeader from '../../components/PageHeader.jsx';
-import Select from '../../components/Select.jsx';
 import Spinner from '../../components/Spinner.jsx';
 import TextArea from '../../components/TextArea.jsx';
 import {
@@ -26,20 +25,16 @@ import {
   validateConnection,
 } from './connectionForm.js';
 import ConnectionGone from './ConnectionGone.jsx';
-import { DATABASE_KINDS, findDatabaseKind } from './databaseKinds.js';
 import TestResult from './TestResult.jsx';
 import styles from './ConnectionFormPage.module.css';
 
 const errorText = (error) =>
   error.code === 'validation_failed' ? 'Revise os campos destacados.' : error.title;
 
-const hasCustomPort = (form) => form.port !== findDatabaseKind(form.kind)?.defaultPort;
-
 function ConnectionForm({ title, description, initialForm, persist }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(initialForm);
-  const [portTyped, setPortTyped] = useState(() => hasCustomPort(initialForm));
   const [fieldErrors, setFieldErrors] = useState({});
 
   const showServerErrors = (error) => setFieldErrors(serverFieldErrors(error));
@@ -61,16 +56,6 @@ function ConnectionForm({ title, description, initialForm, persist }) {
   };
 
   const update = (field) => (event) => change({ [field]: event.target.value });
-
-  const updatePort = (event) => {
-    setPortTyped(true);
-    change({ port: event.target.value });
-  };
-
-  const updateKind = (event) => {
-    const kind = event.target.value;
-    change(portTyped ? { kind } : { kind, port: findDatabaseKind(kind).defaultPort });
-  };
 
   const submit = (validate, mutation, payload) => {
     const errors = validate(form);
@@ -112,14 +97,6 @@ function ConnectionForm({ title, description, initialForm, persist }) {
           onChange={update('description')}
           error={fieldErrors.description}
         />
-        <Select
-          label="Tipo de banco"
-          name="kind"
-          options={DATABASE_KINDS}
-          value={form.kind}
-          onChange={updateKind}
-          error={fieldErrors.kind}
-        />
         <div className={styles.destination}>
           <Input
             label="Endereço"
@@ -135,7 +112,7 @@ function ConnectionForm({ title, description, initialForm, persist }) {
             inputMode="numeric"
             autoComplete="off"
             value={form.port}
-            onChange={updatePort}
+            onChange={update('port')}
             error={fieldErrors.port}
           />
         </div>
@@ -200,7 +177,7 @@ function NewConnection() {
   return (
     <ConnectionForm
       title="Nova conexão"
-      description="Cadastre um banco de dados PostgreSQL ou SQL Server."
+      description="Cadastre um banco de dados PostgreSQL."
       initialForm={EMPTY_FORM}
       persist={createConnection}
     />

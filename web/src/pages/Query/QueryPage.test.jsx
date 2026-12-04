@@ -192,10 +192,10 @@ describe('QueryPage', () => {
     expect(screen.getByRole('link', { name: 'Voltar para as conexões' })).toBeInTheDocument();
   });
 
-  it('is linked only from PostgreSQL connections', async () => {
+  it('is linked from every connection', async () => {
     renderApp(
       '/conexoes',
-      api({ list: [CONNECTION, { ...CONNECTION, id: 'c2', name: 'Outro', kind: 'SqlServer' }] }),
+      api({ list: [CONNECTION, { ...CONNECTION, id: 'c2', name: 'Outro', port: 6432 }] }),
     );
 
     await waitFor(() =>
@@ -204,6 +204,9 @@ describe('QueryPage', () => {
         '/conexoes/c1/consulta',
       ),
     );
-    expect(screen.queryByRole('link', { name: 'Consultar Outro' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Consultar Outro' })).toHaveAttribute(
+      'href',
+      '/conexoes/c2/consulta',
+    );
   });
 });

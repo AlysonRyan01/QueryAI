@@ -14,21 +14,20 @@ public sealed class ConnectionTestServiceTests
     private readonly InMemoryDatabaseConnectionRepository _connections = new();
     private readonly FakeCredentialProtector _protector = new();
     private readonly FakeDatabaseProvider _postgres = new(DatabaseKind.PostgreSql);
-    private readonly FakeDatabaseProvider _sqlServer = new(DatabaseKind.SqlServer);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private ConnectionTestService Service(TimeSpan? timeout = null) =>
-        new(_connections, _protector, [_postgres, _sqlServer], NullLogger<ConnectionTestService>.Instance)
+        new(_connections, _protector, [_postgres], NullLogger<ConnectionTestService>.Instance)
         {
             Timeout = timeout ?? TimeSpan.FromSeconds(5),
         };
 
     private static ConnectionAccessRequest Draft(string? password = Password) => new()
     {
-        Kind = DatabaseKind.SqlServer,
-        Host = "sql.local",
-        Port = 1433,
+        Kind = DatabaseKind.PostgreSql,
+        Host = "novo.local",
+        Port = 6432,
         Database = "vendas",
         Username = "leitor",
         Password = password,
@@ -45,17 +44,16 @@ public sealed class ConnectionTestServiceTests
     }
 
     [Fact]
-    public async Task Draft_uses_the_provider_of_the_kind_with_the_informed_password()
+    public async Task Draft_uses_the_provider_with_the_informed_password()
     {
-        _sqlServer.Status = ConnectionTestStatus.CredentialsRejected;
+        _postgres.Status = ConnectionTestStatus.CredentialsRejected;
 
         var result = await Service().TestDraftAsync(Draft(), Ct);
 
         result.Value.Status.ShouldBe(ConnectionTestStatus.CredentialsRejected);
-        var call = _sqlServer.Calls.ShouldHaveSingleItem();
+        var call = _postgres.Calls.ShouldHaveSingleItem();
         call.Password.ShouldBe(Password);
-        call.Access.ShouldBe(new ConnectionAccess(DatabaseKind.SqlServer, "sql.local", 1433, "vendas", "leitor", false));
-        _postgres.Calls.ShouldBeEmpty();
+        call.Access.ShouldBe(new ConnectionAccess(DatabaseKind.PostgreSql, "novo.local", 6432, "vendas", "leitor", false));
         _connections.Connections.ShouldBeEmpty();
     }
 
@@ -65,7 +63,7 @@ public sealed class ConnectionTestServiceTests
         var result = await Service().TestDraftAsync(Draft(password: null), Ct);
 
         result.Error!.FieldErrors!.Keys.ShouldBe(["password"]);
-        _sqlServer.Calls.ShouldBeEmpty();
+        _postgres.Calls.ShouldBeEmpty();
     }
 
     [Fact]
@@ -104,7 +102,7 @@ public sealed class ConnectionTestServiceTests
     [Fact]
     public async Task A_provider_that_does_not_answer_in_time_is_unreachable()
     {
-        _sqlServer.NeverAnswers = true;
+        _postgres.NeverAnswers = true;
 
         var result = await Service(TimeSpan.FromMilliseconds(50)).TestDraftAsync(Draft(), Ct);
 
@@ -114,7 +112,7 @@ public sealed class ConnectionTestServiceTests
     [Fact]
     public async Task Cancelling_the_request_is_not_reported_as_unreachable()
     {
-        _sqlServer.NeverAnswers = true;
+        _postgres.NeverAnswers = true;
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
 
         await Should.ThrowAsync<OperationCanceledException>(

@@ -28,7 +28,6 @@ public sealed class DatabaseConnectionStructureTests
     }
 
     [Theory]
-    [InlineData("kind")]
     [InlineData("host")]
     [InlineData("port")]
     [InlineData("database")]
@@ -38,7 +37,6 @@ public sealed class DatabaseConnectionStructureTests
         var connection = ReadConnection();
         var changed = field switch
         {
-            "kind" => Access with { Kind = DatabaseKind.SqlServer },
             "host" => Access with { Host = "outro.local" },
             "port" => Access with { Port = 5433 },
             "database" => Access with { Database = "outra" },

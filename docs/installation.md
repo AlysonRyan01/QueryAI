@@ -103,19 +103,18 @@ proxy em `QUERYAI_TRUSTED_PROXIES`.
 
 ## 6. Conexões com bancos de dados
 
-Na área **Conexões** é possível cadastrar bancos **PostgreSQL** e **SQL Server**, testar, editar e
+Na área **Conexões** é possível cadastrar bancos **PostgreSQL**, testar, editar e
 remover. Antes de cadastrar:
 
 - **Libere a rede** do container `api` até o endereço e a porta de cada banco.
 - Crie no banco externo um **usuário somente leitura** e use-o na conexão. Nesta versão isso é uma
   orientação: a aplicação ainda não verifica as permissões do usuário.
-- Instâncias nomeadas do SQL Server (`servidor\instancia`) não são aceitas: informe a porta TCP.
 
 A senha é guardada criptografada, nunca volta a ser exibida e precisa ser informada em toda edição.
 
-### Estrutura e escopo de consulta (PostgreSQL)
+### Estrutura e escopo de consulta
 
-Nas conexões PostgreSQL, o botão **Estrutura** mostra os schemas, tabelas, visões e colunas que o
+Em cada conexão, o botão **Estrutura** mostra os schemas, tabelas, visões e colunas que o
 usuário da conexão pode ler.
 
 - O QueryAI consulta **apenas o catálogo** do banco, em transação somente leitura e com limite de
@@ -132,8 +131,6 @@ usuário da conexão pode ler.
   permissões do usuário da conexão.
 - Alterar endereço, porta, banco ou usuário de uma conexão marca a estrutura como desatualizada até
   a próxima atualização.
-
-SQL Server permite cadastrar e testar conexões, sem leitura de estrutura nesta versão.
 
 ### Consultas (PostgreSQL)
 
@@ -326,8 +323,8 @@ docker compose up -d
 
 ## 8. Atualizar para uma nova versão
 
-**Vindo da versão 0.1.0**: antes de atualizar, acrescente `QUERYAI_ENCRYPTION_KEY` ao `.env`
-(seção 2). Sem ela a nova versão não sobe.
+**Vindo de uma versão anterior à 0.9.0**: não há atualização. A 0.9.0 recomeça a estrutura do banco
+interno e a API não sobe sobre um volume antigo. Instale do zero.
 
 ```bash
 # 1. faça backup (seção 7)

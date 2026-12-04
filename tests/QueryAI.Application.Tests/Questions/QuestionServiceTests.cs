@@ -35,8 +35,8 @@ public sealed class QuestionServiceTests : IDisposable
 
     public void Dispose() => _admission.Dispose();
 
-    private QuestionService Service(TimeSpan? timeout = null) =>
-        new(_connections, _structures, _models, _records, [new FakeSqlPromptRules()], _chat,
+    private QuestionService Service(TimeSpan? timeout = null, bool withPromptRules = true) =>
+        new(_connections, _structures, _models, _records, withPromptRules ? [new FakeSqlPromptRules()] : [], _chat,
             new SqlGenerationService(_chat, _limits), _admission, _uow, _currentUser, _clock, _limits, new QuestionMetrics(),
             _logger)
         {
@@ -100,10 +100,9 @@ public sealed class QuestionServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Unknown_connections_and_other_databases_are_refused()
+    public async Task Unknown_connections_are_refused()
     {
         (await AskAsync(Guid.NewGuid())).Error!.Code.ShouldBe("connection_not_found");
-        (await AskAsync(Saved(DatabaseKind.SqlServer).Id)).Error!.Code.ShouldBe("querying_not_supported");
         _records.Records.ShouldBeEmpty();
     }
 

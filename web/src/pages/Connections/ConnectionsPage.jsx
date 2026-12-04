@@ -7,14 +7,12 @@ import {
   listConnections,
   testSavedConnection,
 } from '../../api/connections.js';
-import Badge from '../../components/Badge.jsx';
 import Button from '../../components/Button.jsx';
 import buttonStyles from '../../components/Button.module.css';
 import EmptyState from '../../components/EmptyState.jsx';
 import ErrorMessage from '../../components/ErrorMessage.jsx';
 import PageHeader from '../../components/PageHeader.jsx';
 import Spinner from '../../components/Spinner.jsx';
-import { findDatabaseKind } from './databaseKinds.js';
 import DeleteConnectionModal from './DeleteConnectionModal.jsx';
 import TestResult from './TestResult.jsx';
 import styles from './ConnectionsPage.module.css';
@@ -47,7 +45,6 @@ function ConnectionItem({ connection, onRemove, onGone }) {
         <div className={styles.identity}>
           <div className={styles.title}>
             <h2>{connection.name}</h2>
-            <Badge>{findDatabaseKind(connection.kind)?.label ?? connection.kind}</Badge>
           </div>
           <p className={styles.destination}>
             {`${connection.host}:${connection.port} / ${connection.database}`}
@@ -64,24 +61,20 @@ function ConnectionItem({ connection, onRemove, onGone }) {
           >
             Testar
           </Button>
-          {connection.kind === 'PostgreSql' && (
-            <Link
-              to={`/conexoes/${connection.id}/consulta`}
-              aria-label={`Consultar ${connection.name}`}
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.linkButton}`}
-            >
-              Consultar
-            </Link>
-          )}
-          {connection.kind === 'PostgreSql' && (
-            <Link
-              to={`/conexoes/${connection.id}/estrutura`}
-              aria-label={`Estrutura de ${connection.name}`}
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.linkButton}`}
-            >
-              Estrutura
-            </Link>
-          )}
+          <Link
+            to={`/conexoes/${connection.id}/consulta`}
+            aria-label={`Consultar ${connection.name}`}
+            className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.linkButton}`}
+          >
+            Consultar
+          </Link>
+          <Link
+            to={`/conexoes/${connection.id}/estrutura`}
+            aria-label={`Estrutura de ${connection.name}`}
+            className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.linkButton}`}
+          >
+            Estrutura
+          </Link>
           <Link
             to={`/conexoes/${connection.id}/editar`}
             aria-label={`Editar ${connection.name}`}
@@ -137,7 +130,7 @@ export default function ConnectionsPage() {
         <EmptyState
           icon={Database}
           title="Nenhuma conexão cadastrada"
-          description="Conecte um banco PostgreSQL ou SQL Server com um usuário somente leitura."
+          description="Conecte um banco PostgreSQL com um usuário somente leitura."
         >
           <NewConnectionLink />
         </EmptyState>
