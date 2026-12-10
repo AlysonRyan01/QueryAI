@@ -2,7 +2,7 @@
 
 Plataforma self-hosted de análise de dados com IA: o usuário pergunta em português, e o QueryAI
 gera um SQL seguro (somente leitura), executa no banco conectado e apresenta os resultados em
-tabela, gráfico e explicação.
+tabela e explicação.
 
 > **Status**: fundação concluída (instalação, conta única com primeiro acesso pela interface,
 > autenticação, layout), conexões com bancos PostgreSQL (cadastro, teste, edição e

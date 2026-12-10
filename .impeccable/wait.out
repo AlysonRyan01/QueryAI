@@ -1,0 +1,1 @@
+serve-question: no state file for key 8e94c504 in C:\Users\alyso\Documents\projetos\QueryAI\.impeccable\questions, and no live round recorded for it elsewhere. If this key's answer was already collected or --stop ran, the round is over; otherwise rerun --wait from the directory where --start ran. The page may still be open: do not --start a second server.
