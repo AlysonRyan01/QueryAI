@@ -10,14 +10,23 @@ body,
   height: 100%;
 }
 
+html {
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: var(--text-md);
+  font-feature-settings:
+    'cv11' 1,
+    'ss03' 1;
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -26,15 +35,30 @@ h3 {
   margin: 0;
   line-height: 1.25;
   font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
 }
 
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+  border-radius: 4px;
 }
 
 button,
@@ -43,6 +67,20 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+input,
+textarea {
+  caret-color: var(--color-accent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-faint);
+}
+
+table {
+  font-variant-numeric: tabular-nums;
 }
 
 .visually-hidden {

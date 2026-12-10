@@ -4,11 +4,10 @@
 
 .spinner {
   display: inline-block;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
+  border: 2px solid var(--color-border-strong);
+  border-top-color: var(--color-accent);
   border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-  opacity: 0.8;
+  animation: spin 700ms linear infinite;
 }
 
 @keyframes spin {
